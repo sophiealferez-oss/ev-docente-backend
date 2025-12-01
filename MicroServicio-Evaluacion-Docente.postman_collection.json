@@ -1,0 +1,277 @@
+{
+	"info": {
+		"name": "MicroServicio Evaluacion Docente - IA",
+		"description": "Colección para probar el sistema de evaluación docente con IA",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:5000",
+			"type": "string"
+		},
+		{
+			"key": "evaluationSessionId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "studentId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "baseQuestionId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "customQuestionId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Obtener Datos Iniciales",
+			"item": [
+				{
+					"name": "Obtener Sesiones de Evaluación",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/EvaluationSession",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "EvaluationSession"]
+						},
+						"description": "Obtiene todas las sesiones de evaluación. Copia el 'id' y 'studentId' de una sesión."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Preguntas Base",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/BaseQuestions",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "BaseQuestions"]
+						},
+						"description": "Obtiene todas las preguntas base. Copia el 'id' de una pregunta."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Sesión por ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/EvaluationSession/{{evaluationSessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "EvaluationSession", "{{evaluationSessionId}}"]
+						},
+						"description": "Obtiene una sesión específica por su ID."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. Flujo de Evaluación",
+			"item": [
+				{
+					"name": "Obtener Siguiente Paso",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/evaluations/next-step?studentId={{studentId}}&evaluationSessionId={{evaluationSessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "evaluations", "next-step"],
+							"query": [
+								{
+									"key": "studentId",
+									"value": "{{studentId}}"
+								},
+								{
+									"key": "evaluationSessionId",
+									"value": "{{evaluationSessionId}}"
+								}
+							]
+						},
+						"description": "Obtiene el siguiente paso en el flujo de evaluación. Puede ser una pregunta base o custom."
+					},
+					"response": []
+				},
+				{
+					"name": "Responder Pregunta Base (Score BAJO - Activa IA)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"evaluationSessionId\": \"{{evaluationSessionId}}\",\n  \"baseQuestionId\": \"{{baseQuestionId}}\",\n  \"score\": 2.5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/evaluations/answer-base-question",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "evaluations", "answer-base-question"]
+						},
+						"description": "Responde una pregunta base con score < 3.6. Esto activará la IA automáticamente para crear una pregunta custom."
+					},
+					"response": []
+				},
+				{
+					"name": "Responder Pregunta Base (Score ALTO - No activa IA)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"evaluationSessionId\": \"{{evaluationSessionId}}\",\n  \"baseQuestionId\": \"{{baseQuestionId}}\",\n  \"score\": 4.5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/evaluations/answer-base-question",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "evaluations", "answer-base-question"]
+						},
+						"description": "Responde una pregunta base con score >= 3.6. La IA responderá 'OK' y NO creará pregunta custom."
+					},
+					"response": []
+				},
+				{
+					"name": "Responder Pregunta Custom",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"evaluationSessionId\": \"{{evaluationSessionId}}\",\n  \"customQuestionId\": \"{{customQuestionId}}\",\n  \"studentAnswer\": \"El profesor llega tarde a clase y no explica bien los temas\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/evaluations/answer-custom-question",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "evaluations", "answer-custom-question"]
+						},
+						"description": "Responde una pregunta custom generada por la IA."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. Verificar Resultados",
+			"item": [
+				{
+					"name": "Obtener Preguntas Custom",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/CustomQuestions",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "CustomQuestions"]
+						},
+						"description": "Obtiene todas las preguntas custom creadas por la IA."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Respuestas a Preguntas Base",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/BaseQuestionAnswers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "BaseQuestionAnswers"]
+						},
+						"description": "Obtiene todas las respuestas a preguntas base."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Respuestas a Preguntas Custom",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/CustomQuestionAnswers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "CustomQuestionAnswers"]
+						},
+						"description": "Obtiene todas las respuestas a preguntas custom."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "4. Crear Nueva Sesión (Opcional)",
+			"item": [
+				{
+					"name": "Crear Sesión de Evaluación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"studentId\": \"reemplazar-con-id-estudiante\",\n  \"programId\": \"reemplazar-con-id-programa\",\n  \"periodId\": \"reemplazar-con-id-periodo\",\n  \"moduleId\": \"reemplazar-con-id-modulo\",\n  \"subjectId\": \"reemplazar-con-id-materia\",\n  \"cutId\": \"reemplazar-con-id-corte\",\n  \"professorId\": \"reemplazar-con-id-profesor\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/EvaluationSession",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "EvaluationSession"]
+						},
+						"description": "Crea una nueva sesión de evaluación. Necesitas IDs válidos de tu base de datos."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
+

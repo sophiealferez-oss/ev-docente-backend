@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+*.rsuser
+*.suo
+*.cache
+*.log
+*.vs/
+
+.idea/
+
+.claude/
+.config/

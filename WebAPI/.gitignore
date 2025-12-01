@@ -1,0 +1,18 @@
+# Visual Studio / .NET
+**/bin/
+**/obj/
+*.user
+*.suo
+*.sln.docstates
+
+# Rider / IntelliJ
+.idea/
+
+# Variables de entorno
+.env
+.env.local
+.env.*.local
+
+
+# App settings
+appsettings.Development.json

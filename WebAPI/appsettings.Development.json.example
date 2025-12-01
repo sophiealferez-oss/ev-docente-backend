@@ -1,0 +1,18 @@
+{
+  "ConnectionStrings": {
+    "Database": "Host=localhost;Port=5432;Database=your_database;Username=your_user;Password=your_password"
+  },
+  "OpenAISettings": {
+    "ApiKey": "key",
+    "Model": "gpt-5-mini",
+    "CacheEnabled": true,
+
+    "Text": {
+      "Verbosity": "low"
+    },
+    "Reasoning": {
+      "Effort": "low",
+      "Summary": "auto"
+    }
+  }
+}

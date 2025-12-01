@@ -1,0 +1,432 @@
+**Orden de Pruebas de Endpoints para Postman**
+
+A continuación se presenta una lista de los endpoints agrupados por controlador, con un orden sugerido para las pruebas y los cuerpos de las solicitudes para los métodos POST y PUT.
+
+---
+
+**1. ProgramTypesController** (Controlador de Tipos de Programa)
+- `POST /api/ProgramTypes` - Crear un nuevo tipo de programa.
+  ```json
+  {
+    "code": "Técnico"
+  }
+  ```
+- `GET /api/ProgramTypes` - Obtener todos los tipos de programa.
+- `GET /api/ProgramTypes/{id}` - Obtener un tipo de programa por su ID.
+- `PUT /api/ProgramTypes/{id}` - Actualizar un tipo de programa.
+  ```json
+  {
+    "id": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "code": "Tecnólogo"
+  }
+  ```
+- `DELETE /api/ProgramTypes/{id}` - Eliminar un tipo de programa.
+
+---
+
+**2. ProgramsController** (Controlador de Programas)
+- `POST /api/Programs` - Crear un nuevo programa.
+  ```json
+  {
+    "programTypeId": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "name": "Análisis y Desarrollo de Software",
+    "totalPeriods": 6
+  }
+  ```
+- `GET /api/Programs` - Obtener todos los programas.
+- `GET /api/Programs/{id}` - Obtener un programa por su ID.
+- `PUT /api/Programs/{id}` - Actualizar un programa.
+  ```json
+  {
+    "id": "d2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "programTypeId": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "name": "Análisis y Desarrollo de Software",
+    "totalPeriods": 7
+  }
+  ```
+- `DELETE /api/Programs/{id}` - Eliminar un programa.
+
+---
+
+**3. PeriodsController** (Controlador de Periodos)
+- `POST /api/Periods` - Crear un nuevo periodo.
+  ```json
+  {
+    "programId": "d2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "periodNumber": 1
+  }
+  ```
+- `GET /api/Periods` - Obtener todos los periodos.
+- `GET /api/Periods/{id}` - Obtener un periodo por su ID.
+- `PUT /api/Periods/{id}` - Actualizar un periodo.
+  ```json
+  {
+    "id": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "periodNumber": 2
+  }
+  ```
+- `DELETE /api/Periods/{id}` - Eliminar un periodo.
+
+---
+
+**4. ModulesController** (Controlador de Módulos)
+- `POST /api/Modules` - Crear un nuevo módulo.
+  ```json
+  {
+    "periodId": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "moduleNumber": 1
+  }
+  ```
+- `GET /api/Modules` - Obtener todos los módulos.
+- `GET /api/Modules/{id}` - Obtener un módulo por su ID.
+- `PUT /api/Modules/{id}` - Actualizar un módulo.
+  ```json
+  {
+    "id": "f2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "moduleNumber": 2
+  }
+  ```
+- `DELETE /api/Modules/{id}` - Eliminar un módulo.
+
+---
+
+**5. SubjectsController** (Controlador de Asignaturas)
+- `POST /api/Subjects` - Crear una nueva asignatura.
+  ```json
+  {
+    "moduleId": "f2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "subjectNumber": 1,
+    "name": "Bases de Datos"
+  }
+  ```
+- `GET /api/Subjects` - Obtener todas las asignaturas.
+- `GET /api/Subjects/{id}` - Obtener una asignatura por su ID.
+- `PUT /api/Subjects/{id}` - Actualizar una asignatura.
+  ```json
+  {
+    "id": "a2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "subjectNumber": 2,
+    "name": "Bases de Datos II"
+  }
+  ```
+- `DELETE /api/Subjects/{id}` - Eliminar una asignatura.
+
+---
+
+**6. ShiftsController** (Controlador de Turnos)
+- `POST /api/Shifts` - Crear un nuevo turno.
+  ```json
+  {
+    "name": "Diurno"
+  }
+  ```
+- `GET /api/Shifts` - Obtener todos los turnos.
+- `GET /api/Shifts/{id}` - Obtener un turno por su ID.
+- `PUT /api/Shifts/{id}` - Actualizar un turno.
+  ```json
+  {
+    "id": "b2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "name": "Nocturno"
+  }
+  ```
+- `DELETE /api/Shifts/{id}` - Eliminar un turno.
+
+---
+
+**7. ProfessorsController** (Controlador de Profesores)
+- `POST /api/Professors` - Crear un nuevo profesor.
+  ```json
+  {
+    "shiftId": "b2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "fullName": "Juan Perez",
+    "document": "12345678"
+  }
+  ```
+- `GET /api/Professors` - Obtener todos los profesores.
+- `GET /api/Professors/{id}` - Obtener un profesor por su ID.
+- `PUT /api/Professors/{id}` - Actualizar un profesor.
+  ```json
+  {
+    "id": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "shiftId": "b2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "fullName": "Juan Rodriguez",
+    "document": "87654321"
+  }
+  ```
+- `DELETE /api/Professors/{id}` - Eliminar un profesor.
+
+---
+
+**8. ProfessorSubjectsController** (Controlador de Asignaturas de Profesores)
+- `POST /api/ProfessorSubjects` - Asignar una asignatura a un profesor.
+  ```json
+  {
+    "professorId": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "subjectId": "a2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"
+  }
+  ```
+- `GET /api/ProfessorSubjects` - Obtener todas las asignaturas de los profesores.
+- `GET /api/ProfessorSubjects/{id}` - Obtener una asignación por su ID.
+- `DELETE /api/ProfessorSubjects/{id}` - Eliminar una asignación.
+
+---
+
+**9. StudentsController** (Controlador de Estudiantes)
+- `POST /api/Students` - Crear un nuevo estudiante.
+  ```json
+  {
+    "shiftId": "b2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "document": "11223344",
+    "phoneNumber": "3001234567",
+    "isConversationActive": false
+  }
+  ```
+- `GET /api/Students` - Obtener todos los estudiantes.
+- `GET /api/Students/{id}` - Obtener un estudiante por su ID.
+- `PUT /api/Students/{id}` - Actualizar un estudiante.
+  ```json
+  {
+    "id": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "shiftId": "b2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "document": "44332211",
+    "phoneNumber": "3007654321",
+    "isConversationActive": true
+  }
+  ```
+- `DELETE /api/Students/{id}` - Eliminar un estudiante.
+
+---
+
+**10. StudentEnrollmentsController** (Controlador de Matrículas de Estudiantes)
+- `POST /api/StudentEnrollments` - Matricular un estudiante.
+  ```json
+  {
+    "studentId": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "programId": "d2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "periodId": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "moduleId": "f2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "subjectId": "a2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"
+  }
+  ```
+- `GET /api/StudentEnrollments` - Obtener todas las matrículas.
+- `GET /api/StudentEnrollments/{id}` - Obtener una matrícula por su ID.
+- `PUT /api/StudentEnrollments/{id}` - Actualizar una matrícula.
+  ```json
+  {
+    "id": "f2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "studentId": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "programId": "d2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "periodId": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "moduleId": "f2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "subjectId": "a2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"
+  }
+  ```
+- `DELETE /api/StudentEnrollments/{id}` - Eliminar una matrícula.
+
+---
+
+**11. CutsController** (Controlador de Cortes)
+- `POST /api/Cuts` - Crear un nuevo corte.
+  ```json
+  {
+    "subjectId": "a2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "cutNumber": 1
+  }
+  ```
+- `GET /api/Cuts` - Obtener todos los cortes.
+- `GET /api/Cuts/{id}` - Obtener un corte por su ID.
+- `PUT /api/Cuts/{id}` - Actualizar un corte.
+  ```json
+  {
+    "id": "a2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "cutNumber": 2
+  }
+  ```
+- `DELETE /api/Cuts/{id}` - Eliminar un corte.
+
+---
+
+**12. BaseQuestionsController** (Controlador de Preguntas Base)
+- `POST /api/BaseQuestions` - Crear una nueva pregunta base.
+  ```json
+  {
+    "statement": "¿El profesor demuestra dominio del tema?"
+  }
+  ```
+- `GET /api/BaseQuestions` - Obtener todas las preguntas base.
+- `GET /api/BaseQuestions/{id}` - Obtener una pregunta base por su ID.
+- `PUT /api/BaseQuestions/{id}` - Actualizar una pregunta base.
+  ```json
+  {
+    "id": "b2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "statement": "¿El profesor responde las preguntas de los estudiantes de forma clara?"
+  }
+  ```
+- `DELETE /api/BaseQuestions/{id}` - Eliminar una pregunta base.
+
+---
+
+**13. EvaluationSessionController** (Controlador de Sesiones de Evaluación)
+- `POST /api/EvaluationSession` - Crear una nueva sesión de evaluación.
+  ```json
+  {
+    "studentId": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "programId": "d2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "periodId": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "moduleId": "f2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "subjectId": "a2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "cutId": "a2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "professorId": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"
+  }
+  ```
+- `GET /api/EvaluationSession` - Obtener todas las sesiones de evaluación.
+- `GET /api/EvaluationSession/{id}` - Obtener una sesión de evaluación por su ID.
+- `PUT /api/EvaluationSession/{id}` - Actualizar una sesión de evaluación.
+  ```json
+  {
+    "id": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "status": "CLOSED"
+  }
+  ```
+- `DELETE /api/EvaluationSession/{id}` - Eliminar una sesión de evaluación.
+
+---
+
+**14. EvaluationsController** (Controlador de Flujo de Evaluación)
+- `GET /api/evaluations/next-step` - Obtener el siguiente paso en el flujo de evaluación.
+  ```
+  // Parámetros de consulta: studentId={GUID}&evaluationSessionId={GUID}
+  ```
+
+---
+
+**15. BaseQuestionAnswersController** (Controlador de Respuestas a Preguntas Base)
+- `POST /api/BaseQuestionAnswers` - Crear una nueva respuesta a una pregunta base.
+  ```json
+  {
+    "evaluationSessionId": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "baseQuestionId": "b2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "score": 5
+  }
+  ```
+- `GET /api/BaseQuestionAnswers` - Obtener todas las respuestas a preguntas base.
+- `GET /api/BaseQuestionAnswers/{id}` - Obtener una respuesta por su ID.
+- `PUT /api/BaseQuestionAnswers/{id}` - Actualizar una respuesta.
+  ```json
+  {
+    "id": "d2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "score": 4.5
+  }
+  ```
+- `DELETE /api/BaseQuestionAnswers/{id}` - Eliminar una respuesta.
+
+---
+
+**16. CustomQuestionsController** (Controlador de Preguntas Personalizadas)
+- `POST /api/CustomQuestions` - Crear una nueva pregunta personalizada.
+  ```json
+  {
+    "baseQuestionAnswerId": "d2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "evaluationSessionId": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "professorId": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "statementCustom": "¿Qué aspecto específico del tema podría mejorar el profesor?"
+  }
+  ```
+- `GET /api/CustomQuestions` - Obtener todas las preguntas personalizadas.
+- `GET /api/CustomQuestions/{id}` - Obtener una pregunta personalizada por su ID.
+- `PUT /api/CustomQuestions/{id}` - Actualizar una pregunta personalizada.
+  ```json
+  {
+    "id": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "statementCustom": "¿Qué tema específico le gustaría que el profesor profundizara más?"
+  }
+  ```
+- `DELETE /api/CustomQuestions/{id}` - Eliminar una pregunta personalizada.
+
+---
+
+**17. CustomQuestionAnswersController** (Controlador de Respuestas a Preguntas Personalizadas)
+- `POST /api/CustomQuestionAnswers` - Crear una nueva respuesta a una pregunta personalizada.
+  ```json
+  {
+    "evaluationSessionId": "c2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "customQuestionId": "e2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "studentAnswer": "Me gustaría que profundizara más en el tema de la normalización de bases de datos."
+  }
+  ```
+- `GET /api/CustomQuestionAnswers` - Obtener todas las respuestas a preguntas personalizadas.
+- `GET /api/CustomQuestionAnswers/{id}` - Obtener una respuesta por su ID.
+- `PUT /api/CustomQuestionAnswers/{id}` - Actualizar una respuesta.
+  ```json
+  {
+    "id": "f2e3e8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e",
+    "studentAnswer": "Me gustaría que profundizara más en el tema de la optimización de consultas."
+  }
+  ```
+- `DELETE /api/CustomQuestionAnswers/{id}` - Eliminar una respuesta.
+
+---
+
+**18. ChatGptController** (Controlador de ChatGPT)
+- `POST /api/ChatGpt/evaluate` - Evaluar una respuesta de un estudiante.
+  ```json
+  {
+    "answer": 3.5
+  }
+  ```
+
+---
+
+**19. WhatsAppController** (Controlador de WhatsApp)
+- `POST /api/WhatsApp/receive` - Webhook para recibir mensajes de WhatsApp.
+  ```json
+  {
+    "object": "whatsapp_business_account",
+    "entry": [
+      {
+        "id": "WHATSAPP_BUSINESS_ACCOUNT_ID",
+        "changes": [
+          {
+            "value": {
+              "messaging_product": "whatsapp",
+              "metadata": {
+                "display_phone_number": "PHONE_NUMBER",
+                "phone_number_id": "PHONE_NUMBER_ID"
+              },
+              "contacts": [
+                {
+                  "profile": {
+                    "name": "NAME"
+                  },
+                  "wa_id": "WA_ID"
+                }
+              ],
+              "messages": [
+                {
+                  "from": "SENDER_PHONE_NUMBER",
+                  "id": "MESSAGE_ID",
+                  "timestamp": "TIMESTAMP",
+                  "text": {
+                    "body": "Hola"
+                  },
+                  "type": "text"
+                }
+              ]
+            },
+            "field": "messages"
+          }
+        ]
+      }
+    ]
+  }
+  ```
+- `POST /api/WhatsApp/send` - Enviar un mensaje a un usuario a través de WhatsApp.
+  ```json
+  {
+    "to": "RECIPIENT_PHONE_NUMBER",
+    "type": "text",
+    "text": {
+      "body": "Hola, ¿cómo estás?"
+    }
+  }
+  ```

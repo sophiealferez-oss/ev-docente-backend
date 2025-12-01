@@ -1,0 +1,21 @@
+using Domain.Common.Querying;
+
+namespace Application.UseCase.EvaluationSessions.Queries.GetAll;
+
+public record GetAllEvaluationSessionsQuery(PaginationParameters Pagination) : IRequest<PaginatedList<EvaluationSessionResponse>>;
+
+public record EvaluationSessionResponse(
+    Guid Id,
+    Guid StudentId,
+    Guid ProgramId,
+    Guid PeriodId,
+    Guid ModuleId,
+    Guid SubjectId,
+    Guid CutId,
+    Guid ProfessorId,
+    DateTime RegisteredAt,
+    DateTime? ScheduledDateTime,
+    string Status,
+    bool IsDeleted,
+    string? Summary = null
+);
