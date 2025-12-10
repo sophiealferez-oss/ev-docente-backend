@@ -43,7 +43,7 @@ export default function Professors() {
 
       const [professorsResponse, shiftsResponse] = await Promise.all([
         apiClient.getProfessors(1, 1000, queryFilters),
-        apiClient.getShifts(),
+        apiClient.getShifts(), // Esta función no acepta parámetros
       ]);
 
       setProfessors(professorsResponse.items || []);
@@ -127,11 +127,6 @@ export default function Professors() {
     );
   }
 
-  const getShiftName = (shiftId: string | null) => {
-    if (!shiftId) return 'N/A';
-    const shift = shifts.find(s => s.id === shiftId);
-    return shift?.name || 'N/A';
-  };
 
   return (
     <div className="max-w-6xl mx-auto p-4">
@@ -265,7 +260,6 @@ export default function Professors() {
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre Completo</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Documento</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jornada</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
             </tr>
           </thead>
@@ -287,7 +281,6 @@ export default function Professors() {
                 <tr key={professor.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{professor.fullName || 'N/A'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{professor.document || 'N/A'}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getShiftName(professor.shiftId)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     <div className="flex space-x-2">
                       <button

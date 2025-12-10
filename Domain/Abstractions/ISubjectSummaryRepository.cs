@@ -4,13 +4,14 @@ using Domain.Entities.Professors;
 using Domain.Entities.Modules;
 using Domain.Entities.Programs;
 using Domain.Entities.Periods;
+using Domain.Entities.ModuleSubjects;
 
 namespace Domain.Abstractions;
 
 public interface ISubjectSummaryRepository : IRepository<SubjectSummary, SubjectSummaryId>
 {
     Task<SubjectSummary?> GetBySubjectAndProfessorAsync(
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ProfessorId professorId,
         ModuleId moduleId,
         ProgramId programId,
@@ -18,7 +19,7 @@ public interface ISubjectSummaryRepository : IRepository<SubjectSummary, Subject
         CancellationToken cancellationToken = default);
 
     Task<bool> ExistsForSubjectAsync(
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ProfessorId professorId,
         ModuleId moduleId,
         ProgramId programId,

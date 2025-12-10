@@ -5,6 +5,7 @@ using Domain.Entities.Subjects;
 using Domain.Entities.Modules;
 using Domain.Entities.Programs;
 using Domain.Entities.Periods;
+using Domain.Entities.ModuleSubjects;
 
 namespace Domain.Abstractions;
 
@@ -13,7 +14,7 @@ public interface ICutSummaryRepository : IRepository<CutSummary, CutSummaryId>
     Task<CutSummary?> GetByCutAndProfessorAsync(
         CutId cutId,
         ProfessorId professorId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ModuleId moduleId,
         ProgramId programId,
         PeriodId periodId,
@@ -22,7 +23,7 @@ public interface ICutSummaryRepository : IRepository<CutSummary, CutSummaryId>
     Task<bool> ExistsForCutAsync(
         CutId cutId,
         ProfessorId professorId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ModuleId moduleId,
         ProgramId programId,
         PeriodId periodId,
@@ -34,7 +35,7 @@ public interface ICutSummaryRepository : IRepository<CutSummary, CutSummaryId>
 
     Task<List<CutSummary>> GetByProfessorSubjectModuleProgramPeriodAsync(
         ProfessorId professorId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ModuleId moduleId,
         ProgramId programId,
         PeriodId periodId,

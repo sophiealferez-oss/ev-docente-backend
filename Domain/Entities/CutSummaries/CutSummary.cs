@@ -1,7 +1,7 @@
 using Domain.Entities.Programs;
 using Domain.Entities.Periods;
 using Domain.Entities.Modules;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Entities.Cuts;
 using Domain.Entities.Professors;
 using Domain.Entities.EvaluationSessions;
@@ -16,7 +16,7 @@ public sealed class CutSummary : AggregateRoot<CutSummaryId>
 {
     public CutId CutId { get; private set; }
     public ProfessorId ProfessorId { get; private set; }
-    public SubjectId SubjectId { get; private set; }
+    public ModuleSubjectId ModuleSubjectId { get; private set; }
     public ModuleId ModuleId { get; private set; }
     public ProgramId ProgramId { get; private set; }
     public PeriodId PeriodId { get; private set; }
@@ -32,7 +32,7 @@ public sealed class CutSummary : AggregateRoot<CutSummaryId>
     // Navigation properties
     public Cut Cut { get; private set; } = null!;
     public Professor Professor { get; private set; } = null!;
-    public Subject Subject { get; private set; } = null!;
+    public ModuleSubject ModuleSubject { get; private set; } = null!;
     public Domain.Entities.Modules.Module Module { get; private set; } = null!;
     public Program Program { get; private set; } = null!;
     public Period Period { get; private set; } = null!;
@@ -42,7 +42,7 @@ public sealed class CutSummary : AggregateRoot<CutSummaryId>
     {
         CutId = default!;
         ProfessorId = default!;
-        SubjectId = default!;
+        ModuleSubjectId = default!;
         ModuleId = default!;
         ProgramId = default!;
         PeriodId = default!;
@@ -52,7 +52,7 @@ public sealed class CutSummary : AggregateRoot<CutSummaryId>
         CutSummaryId id,
         CutId cutId,
         ProfessorId professorId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ModuleId moduleId,
         ProgramId programId,
         PeriodId periodId,
@@ -65,7 +65,7 @@ public sealed class CutSummary : AggregateRoot<CutSummaryId>
     {
         CutId = cutId;
         ProfessorId = professorId;
-        SubjectId = subjectId;
+        ModuleSubjectId = moduleSubjectId;
         ModuleId = moduleId;
         ProgramId = programId;
         PeriodId = periodId;
@@ -81,7 +81,7 @@ public sealed class CutSummary : AggregateRoot<CutSummaryId>
         CutSummaryId id,
         CutId cutId,
         ProfessorId professorId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ModuleId moduleId,
         ProgramId programId,
         PeriodId periodId,
@@ -103,7 +103,7 @@ public sealed class CutSummary : AggregateRoot<CutSummaryId>
             id,
             cutId,
             professorId,
-            subjectId,
+            moduleSubjectId,
             moduleId,
             programId,
             periodId,

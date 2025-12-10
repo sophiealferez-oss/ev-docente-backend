@@ -24,7 +24,7 @@ public class GetProfessorSubjectByIdQueryHandler : IRequestHandler<GetProfessorS
         return new ProfessorSubjectResponse(
             professorSubject.Id.Value,
             professorSubject.ProfessorId.Value,
-            professorSubject.SubjectId.Value,
+            professorSubject.ModuleSubjectId.Value,
             professorSubject.IsDeleted // Added
         );
     }

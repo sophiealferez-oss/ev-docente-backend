@@ -1,7 +1,7 @@
 
 using Domain.Entities.Professors;
 using Domain.Entities.ProfessorSubjects;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.DomainErrors;
 
 namespace Application.UseCase.ProfessorSubjects.Commands.Create;
@@ -10,14 +10,14 @@ public class CreateProfessorSubjectCommandHandler : IRequestHandler<CreateProfes
 {
     private readonly IProfessorSubjectRepository _professorSubjectRepository;
     private readonly IProfessorRepository _professorRepository;
-    private readonly ISubjectRepository _subjectRepository;
+    private readonly IModuleSubjectRepository _moduleSubjectRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public CreateProfessorSubjectCommandHandler(IProfessorSubjectRepository professorSubjectRepository, IProfessorRepository professorRepository, ISubjectRepository subjectRepository, IUnitOfWork unitOfWork)
+    public CreateProfessorSubjectCommandHandler(IProfessorSubjectRepository professorSubjectRepository, IProfessorRepository professorRepository, IModuleSubjectRepository moduleSubjectRepository, IUnitOfWork unitOfWork)
     {
         _professorSubjectRepository = professorSubjectRepository;
         _professorRepository = professorRepository;
-        _subjectRepository = subjectRepository;
+        _moduleSubjectRepository = moduleSubjectRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -35,14 +35,20 @@ public class CreateProfessorSubjectCommandHandler : IRequestHandler<CreateProfes
             return Errors.Professor.ProfessorIsDeleted;
         }
 
-        var subject = await _subjectRepository.GetById(new SubjectId(request.SubjectId));
-        if (subject is null)
+        var moduleSubject = await _moduleSubjectRepository.GetByIdAsync(new ModuleSubjectId(request.ModuleSubjectId), cancellationToken);
+        if (moduleSubject is null)
         {
-            return Errors.Subject.NotFound;
+            return Errors.ModuleSubject.NotFound;
         }
 
-        var existingProfessorSubject = await _professorSubjectRepository.GetByProfessorIdAndSubjectId(new ProfessorId(request.ProfessorId), new SubjectId(request.SubjectId));
-        if (existingProfessorSubject is not null)
+        // Contar registros activos existentes (permite duplicados una sola vez)
+        var activeCount = await _professorSubjectRepository.CountActiveByProfessorIdAndModuleSubjectId(
+            new ProfessorId(request.ProfessorId), 
+            new ModuleSubjectId(request.ModuleSubjectId), 
+            cancellationToken);
+        
+        // Permitir máximo 2 registros activos (1 original + 1 duplicado)
+        if (activeCount >= 2)
         {
             return Errors.ProfessorSubject.AlreadyExists;
         }
@@ -50,7 +56,7 @@ public class CreateProfessorSubjectCommandHandler : IRequestHandler<CreateProfes
         var professorSubject = new ProfessorSubject(
             new ProfessorSubjectId(Guid.NewGuid()),
             new ProfessorId(request.ProfessorId),
-            new SubjectId(request.SubjectId)
+            new ModuleSubjectId(request.ModuleSubjectId)
         );
 
         _professorSubjectRepository.Add(professorSubject);

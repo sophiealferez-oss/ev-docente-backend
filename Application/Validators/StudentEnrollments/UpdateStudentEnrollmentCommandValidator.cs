@@ -13,6 +13,6 @@ public class UpdateStudentEnrollmentCommandValidator : AbstractValidator<UpdateS
         RuleFor(x => x.ProgramId).NotEmpty();
         RuleFor(x => x.PeriodId).NotEmpty();
         RuleFor(x => x.ModuleId).NotEmpty();
-        RuleFor(x => x.SubjectId).NotEmpty();
+        RuleFor(x => x.ModuleSubjectId).NotEmpty();
     }
 }

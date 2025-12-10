@@ -43,7 +43,7 @@ public class GetCurrentStatusQueryHandler : IRequestHandler<GetCurrentStatusQuer
         return new GetCurrentStatusResponse(
             CurrentSessionId: session.Id.Value,
             CurrentCutNumber: session.Cut?.CutNumber,
-            CurrentSubjectName: session.Subject?.Name,
+            CurrentSubjectName: session.ModuleSubject?.Subject?.Name,
             NextEvaluationDateTime: session.ScheduledDateTime,
             Status: session.Status,
             Message: session.ScheduledDateTime.HasValue && session.ScheduledDateTime.Value > DateTime.UtcNow

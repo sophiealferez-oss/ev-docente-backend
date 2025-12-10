@@ -21,10 +21,9 @@ public class SubjectCreatedEventHandler : INotificationHandler<SubjectCreatedDom
         try
         {
             // Registrar métricas de creación de asignatura
-            _logger.LogInformation("New subject created: ID {SubjectId}, Name: {Name}, Number: {SubjectNumber}, Module: {ModuleId}", 
-                notification.Id, 
+            _logger.LogInformation("New subject created: ID {SubjectId}, Name: {Name}, Module: {ModuleId}",
+                notification.Id,
                 notification.Name,
-                notification.SubjectNumber,
                 notification.ModuleId);
 
             // Aquí podríamos implementar lógica adicional como:

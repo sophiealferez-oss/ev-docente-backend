@@ -1,7 +1,7 @@
 using System.Threading;
 using Domain.Entities.ProfessorSubjects;
 using Domain.Entities.Professors;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Infrastructure.Persistence.Repositories.Common;
 using Domain.Specifications;
 using Microsoft.EntityFrameworkCore;
@@ -17,21 +17,33 @@ public class ProfessorSubjectRepository : Repository<ProfessorSubject, Professor
     public async Task<ProfessorSubject?> GetById(ProfessorSubjectId id)
     {
         var spec = new BaseSpecification<ProfessorSubject>(ps => ps.Id == id);
-        return await FirstOrDefaultAsync(spec);
+        return await DbContext.ProfessorSubjects
+            .Include(ps => ps.ModuleSubject)
+            .FirstOrDefaultAsync(spec.Criteria);
     }
 
-    public async Task<ProfessorSubject?> GetByProfessorIdAndSubjectId(ProfessorId professorId, SubjectId subjectId)
+    public async Task<ProfessorSubject?> GetByProfessorIdAndModuleSubjectId(ProfessorId professorId, ModuleSubjectId moduleSubjectId)
     {
-        var spec = new BaseSpecification<ProfessorSubject>(ps => ps.ProfessorId == professorId && ps.SubjectId == subjectId);
-        return await FirstOrDefaultAsync(spec);
+        var spec = new BaseSpecification<ProfessorSubject>(ps => ps.ProfessorId == professorId && ps.ModuleSubjectId == moduleSubjectId);
+        return await DbContext.ProfessorSubjects
+            .Include(ps => ps.ModuleSubject)
+            .FirstOrDefaultAsync(spec.Criteria);
     }
 
-    public async Task<ProfessorSubject?> GetActiveBySubjectId(SubjectId subjectId, CancellationToken cancellationToken = default)
+    public async Task<ProfessorSubject?> GetActiveByModuleSubjectId(ModuleSubjectId moduleSubjectId, CancellationToken cancellationToken = default)
     {
         return await DbContext.ProfessorSubjects
             .Include(ps => ps.Professor)
-            .Where(ps => !ps.IsDeleted && ps.SubjectId == subjectId)
+            .Include(ps => ps.ModuleSubject)
+            .Where(ps => !ps.IsDeleted && ps.ModuleSubjectId == moduleSubjectId)
             .OrderBy(ps => ps.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<int> CountActiveByProfessorIdAndModuleSubjectId(ProfessorId professorId, ModuleSubjectId moduleSubjectId, CancellationToken cancellationToken = default)
+    {
+        return await DbContext.ProfessorSubjects
+            .Where(ps => !ps.IsDeleted && ps.ProfessorId == professorId && ps.ModuleSubjectId == moduleSubjectId)
+            .CountAsync(cancellationToken);
     }
 }

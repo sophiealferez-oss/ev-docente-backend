@@ -19,22 +19,10 @@ public class UpdateSubjectCommandHandler : IRequestHandler<UpdateSubjectCommand,
 
     public async Task<ErrorOr<Unit>> Handle(UpdateSubjectCommand request, CancellationToken cancellationToken)
     {
-        if (request.SubjectNumber < 1 || request.SubjectNumber > 2)
-        {
-            return Errors.Subject.SubjectNumberInvalid;
-        }
-
         var subject = await _subjectRepository.GetById(new SubjectId(request.Id));
         if (subject is null)
         {
             return Errors.Subject.NotFound;
-        }
-
-        // Check for duplicate subject number within the same module
-        var existingSubjectWithSameNumber = await _subjectRepository.GetByModuleIdAndNumber(subject.ModuleId, request.SubjectNumber);
-        if (existingSubjectWithSameNumber is not null && existingSubjectWithSameNumber.Id != subject.Id)
-        {
-            return Errors.Subject.AlreadyExists;
         }
 
         // Check for duplicate subject name within the same module
@@ -48,21 +36,7 @@ public class UpdateSubjectCommandHandler : IRequestHandler<UpdateSubjectCommand,
             return Errors.Subject.NameAlreadyExists;
         }
 
-        // Check if updating would exceed the maximum number of subjects per module
-        var subjectsInModule = await _subjectRepository.FindAsync(new SubjectsByModuleIdSpecification(subject.ModuleId));
-        var distinctSubjectNumbers = subjectsInModule
-            .Where(s => s.Id != subject.Id) // Exclude the current subject from the count if its number is changing
-            .Select(s => s.SubjectNumber)
-            .Distinct()
-            .ToList();
-
-        if (!distinctSubjectNumbers.Contains(request.SubjectNumber) && distinctSubjectNumbers.Count >= 2)
-        {
-            return Errors.Subject.MaxSubjectsPerModuleExceeded;
-        }
-
-
-        subject.Update(request.SubjectNumber, request.Name);
+        subject.Update(request.Name);
 
         _subjectRepository.Update(subject);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

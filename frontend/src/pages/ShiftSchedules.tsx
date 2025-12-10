@@ -7,6 +7,7 @@ export default function ShiftSchedules() {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [cuts, setCuts] = useState<Cut[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [moduleSubjects, setModuleSubjects] = useState<ModuleSubject[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -31,16 +32,23 @@ export default function ShiftSchedules() {
     try {
       setLoading(true);
       setError(null);
-      const [schedulesRes, shiftsRes, cutsRes, subjectsRes] = await Promise.all([
+      const [schedulesRes, shiftsRes, cutsRes, subjectsRes, moduleSubjectsRes] = await Promise.all([
         apiClient.getShiftSchedules(),
         apiClient.getShifts(),
         apiClient.getCuts(),
         apiClient.getSubjects(),
+        apiClient.getModuleSubjects(),
       ]);
       setSchedules(schedulesRes.items);
       setShifts(shiftsRes.items);
       setCuts(cutsRes.items);
       setSubjects(subjectsRes.items);
+      setModuleSubjects(moduleSubjectsRes.items);
+
+      // Debug information to console
+      console.log(`Loaded ${schedulesRes.items.length} schedules, ${shiftsRes.items.length} shifts, ${cutsRes.items.length} cuts, ${subjectsRes.items.length} subjects, ${moduleSubjectsRes.items.length} module subjects`);
+      console.log(`First few subject IDs: ${subjectsRes.items.slice(0, 5).map(s => s.id)}`);
+      console.log(`First few cut moduleSubject IDs: ${cutsRes.items.slice(0, 5).map(c => c.moduleSubjectId)}`);
     } catch (err: any) {
       setError(err.message || 'Error al cargar datos');
     } finally {
@@ -182,13 +190,26 @@ export default function ShiftSchedules() {
               >
                 <option value="">Usar corte vigente</option>
                 {cuts.map((cut) => {
-                  const subject = subjects.find(s => s.id === cut.subjectId);
-                  const subjectName = subject?.name && subject.name.trim() !== ''
-                    ? subject.name
-                    : `Materia ${subject?.subjectNumber || cut.subjectId.substring(0, 8)}`;
+                  // Find the moduleSubject that corresponds to this cut
+                  const moduleSubject = moduleSubjects.find(ms => ms.id === cut.moduleSubjectId);
+                  let subjectName = `Corte ${cut.cutNumber} - Materia ID: ${cut.moduleSubjectId.substring(0, 8)}`;
+
+                  if (moduleSubject) {
+                    // Find the subject that corresponds to this moduleSubject
+                    const subject = subjects.find(s => s.id === moduleSubject.subjectId);
+                    if (subject && subject.name && subject.name.trim() !== '') {
+                      subjectName = `Corte ${cut.cutNumber} - ${subject.name}`;
+                    } else {
+                      subjectName = `Corte ${cut.cutNumber} - Materia ${moduleSubject.subjectNumber || 'N/A'}`;
+                    }
+                  } else {
+                    // Log the missing relationship for debugging
+                    console.log(`Missing moduleSubject for cut with moduleSubjectId: ${cut.moduleSubjectId}`);
+                    subjectName = `Corte ${cut.cutNumber} - Materia ID no disponible (corte.moduleSubjectId: ${cut.moduleSubjectId.substring(0, 8)})`;
+                  }
                   return (
                     <option key={cut.id} value={cut.id}>
-                      {`Corte ${cut.cutNumber} - ${subjectName}`}
+                      {subjectName}
                     </option>
                   );
                 })}
@@ -229,7 +250,7 @@ export default function ShiftSchedules() {
               <label className="block text-gray-700 text-sm font-bold mb-2">Hora de Inicio de Clase:</label>
               <input
                 type="time"
-                value={formData.classStartTime.substring(0, 5)}
+                value={formData.classStartTime ? formData.classStartTime.substring(0, 5) : '08:00'}
                 onChange={(e) => setFormData({ ...formData, classStartTime: e.target.value + ':00' })}
                 required
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -240,7 +261,7 @@ export default function ShiftSchedules() {
               <label className="block text-gray-700 text-sm font-bold mb-2">Hora de Fin de Clase:</label>
               <input
                 type="time"
-                value={formData.classEndTime.substring(0, 5)}
+                value={formData.classEndTime ? formData.classEndTime.substring(0, 5) : '10:00'}
                 onChange={(e) => setFormData({ ...formData, classEndTime: e.target.value + ':00' })}
                 required
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -308,24 +329,36 @@ export default function ShiftSchedules() {
                   {(() => {
                     const cut = cuts.find(c => c.id === schedule.cutId);
                     if (!cut) {
-                      return `Corte ${schedule.cutNumber} - Corte no encontrado`;
+                      return `Corte ${schedule.cutNumber || 'N/A'} - Corte no encontrado`;
                     }
-                    const subject = subjects.find(s => s.id === cut.subjectId);
-                    const subjectName = subject?.name && subject.name.trim() !== ''
-                      ? subject.name
-                      : `Materia ${subject?.subjectNumber || cut.subjectId.substring(0, 8)}`;
-                    return `Corte ${schedule.cutNumber} - ${subjectName}`;
+                    // Find the moduleSubject that corresponds to this cut
+                    const moduleSubject = moduleSubjects.find(ms => ms.id === cut.moduleSubjectId);
+                    let subjectName = `Corte ${schedule.cutNumber || 'N/A'} - Materia ID: ${cut.moduleSubjectId.substring(0, 8)}`;
+
+                    if (moduleSubject) {
+                      // Find the subject that corresponds to this moduleSubject
+                      const subject = subjects.find(s => s.id === moduleSubject.subjectId);
+                      if (subject && subject.name && subject.name.trim() !== '') {
+                        subjectName = `Corte ${schedule.cutNumber || 'N/A'} - ${subject.name}`;
+                      } else {
+                        subjectName = `Corte ${schedule.cutNumber || 'N/A'} - Materia ${moduleSubject.subjectNumber || 'N/A'}`;
+                      }
+                    } else {
+                      subjectName = `Corte ${schedule.cutNumber || 'N/A'} - Materia ID no disponible (corte.moduleSubjectId: ${cut.moduleSubjectId.substring(0, 8)})`;
+                    }
+                    return subjectName;
                   })()}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{schedule.subjectOrder}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                   {(() => {
+                    if (!schedule.scheduledDate) return '—';
                     const [year, month, day] = schedule.scheduledDate.split('-');
                     return new Date(parseInt(year), parseInt(month) - 1, parseInt(day)).toLocaleDateString();
                   })()}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{schedule.classStartTime.substring(0, 5)}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{schedule.classEndTime.substring(0, 5)}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{schedule.classStartTime ? schedule.classStartTime.substring(0, 5) : '—'}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{schedule.classEndTime ? schedule.classEndTime.substring(0, 5) : '—'}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                   {schedule.isClosed ? 'Cerrado' : 'Abierto'}
                 </td>

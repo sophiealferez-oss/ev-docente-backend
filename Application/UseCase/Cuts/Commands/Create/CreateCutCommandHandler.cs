@@ -2,6 +2,7 @@ using Domain.Entities.Cuts;
 using Domain.Entities.Subjects;
 using Domain.DomainErrors;
 using ErrorOr;
+using Domain.Entities.ModuleSubjects;
 
 namespace Application.UseCase.Cuts.Commands.Create;
 
@@ -23,9 +24,9 @@ public class CreateCutCommandHandler : IRequestHandler<CreateCutCommand, ErrorOr
             return Errors.Cut.CutNumberInvalid;
         }
 
-        var subjectId = new SubjectId(request.SubjectId);
+        var moduleSubjectId = new ModuleSubjectId(request.ModuleSubjectId);
 
-        var existingCut = await _cutRepository.GetBySubjectIdAndNumberAsync(subjectId, request.CutNumber);
+        var existingCut = await _cutRepository.GetByModuleSubjectIdAndNumberAsync(moduleSubjectId, request.CutNumber);
         if (existingCut is not null)
         {
             return Errors.Cut.AlreadyExists;
@@ -33,7 +34,7 @@ public class CreateCutCommandHandler : IRequestHandler<CreateCutCommand, ErrorOr
 
         var cut = new Cut(
             new CutId(Guid.NewGuid()),
-            subjectId,
+            new ModuleSubjectId(request.ModuleSubjectId),
             request.CutNumber
         );
 

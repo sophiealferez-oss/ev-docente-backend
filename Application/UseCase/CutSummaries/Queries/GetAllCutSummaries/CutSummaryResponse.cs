@@ -6,7 +6,7 @@ public record CutSummaryResponse(
     Guid Id,
     Guid CutId,
     Guid ProfessorId,
-    Guid SubjectId,
+    Guid ModuleSubjectId,
     Guid ModuleId,
     Guid ProgramId,
     Guid PeriodId,

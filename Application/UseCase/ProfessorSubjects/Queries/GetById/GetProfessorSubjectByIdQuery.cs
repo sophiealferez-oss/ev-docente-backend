@@ -5,6 +5,6 @@ public record GetProfessorSubjectByIdQuery(Guid Id) : IRequest<ErrorOr<Professor
 public record ProfessorSubjectResponse(
     Guid Id,
     Guid ProfessorId,
-    Guid SubjectId,
+    Guid ModuleSubjectId,
     bool IsDeleted
 );

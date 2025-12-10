@@ -27,15 +27,9 @@ public class CreateSubjectCommandHandler : IRequestHandler<CreateSubjectCommand,
         }
 
         var subjectsCount = await _subjectRepository.CountByModuleIdAsync(new ModuleId(request.ModuleId));
-        if (subjectsCount >= 2)
+        if (subjectsCount >= 4)
         {
             return Errors.Subject.MaxSubjectsPerModuleExceeded;
-        }
-
-        var existingSubject = await _subjectRepository.GetByModuleIdAndNumber(new ModuleId(request.ModuleId), request.SubjectNumber);
-        if (existingSubject is not null)
-        {
-            return Errors.Subject.AlreadyExists;
         }
 
         // Check for duplicate subject name within the same module
@@ -52,7 +46,6 @@ public class CreateSubjectCommandHandler : IRequestHandler<CreateSubjectCommand,
         var subject = new Subject(
             new SubjectId(Guid.NewGuid()),
             new ModuleId(request.ModuleId),
-            request.SubjectNumber,
             request.Name
         );
 

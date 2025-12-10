@@ -1,6 +1,6 @@
 using Domain.Entities.Professors;
-using Domain.Entities.Shifts;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Domain.Entities;
 
 namespace Infrastructure.Persistence.Configurations;
 
@@ -16,10 +16,6 @@ public class ProfessorConfiguration : IEntityTypeConfiguration<Professor>
             professorId => professorId.Value,
             value => new ProfessorId(value)).HasColumnName("id_professor");
 
-        builder.Property(p => p.ShiftId).HasConversion(
-            shiftId => shiftId == null ? (Guid?)null : shiftId.Value,
-            value => value == null ? null : new ShiftId(value.Value)).HasColumnName("id_shift");
-
         builder.Property(p => p.FullName).HasColumnName("full_name");
         builder.Property(p => p.Document)
             .IsRequired()
@@ -34,9 +30,9 @@ public class ProfessorConfiguration : IEntityTypeConfiguration<Professor>
             .IsUnique()
             .HasFilter("\"is_deleted\" = false");
 
-        builder.HasOne(p => p.Shift)
-            .WithMany()
-            .HasForeignKey(p => p.ShiftId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(p => p.ProfessorShifts)
+            .WithOne(ps => ps.Professor)
+            .HasForeignKey(ps => ps.ProfessorId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

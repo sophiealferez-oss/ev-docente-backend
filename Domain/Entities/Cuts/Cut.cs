@@ -1,11 +1,11 @@
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Primitives;
 
 namespace Domain.Entities.Cuts;
 
 public sealed class Cut : AggregateRoot<CutId>
 {
-    public SubjectId SubjectId { get; private set; }
+    public ModuleSubjectId ModuleSubjectId { get; private set; }
     public int CutNumber { get; private set; }
     public int DurationInDays { get; private set; }
     public bool IsDeleted { get; private set; }
@@ -19,17 +19,17 @@ public sealed class Cut : AggregateRoot<CutId>
     public DateTime? ActivatedAt { get; private set; }
     public DateTime? FinalizedAt { get; private set; }
 
-    public Subject Subject { get; private set; } = null!;
+    public ModuleSubject ModuleSubject { get; private set; } = null!;
 
     private Cut() {
-        SubjectId = default!;
+        ModuleSubjectId = default!;
         Status = CutStatuses.Pending;
     }
 
-    public Cut(CutId id, SubjectId subjectId, int cutNumber, int durationInDays = 7)
+    public Cut(CutId id, ModuleSubjectId moduleSubjectId, int cutNumber, int durationInDays = 7)
     : base(id)
     {
-        SubjectId = subjectId;
+        ModuleSubjectId = moduleSubjectId;
         CutNumber = cutNumber;
         DurationInDays = durationInDays;
         IsDeleted = false;

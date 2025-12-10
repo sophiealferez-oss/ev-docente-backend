@@ -5,7 +5,7 @@ using Domain.DomainErrors;
 
 
 
-namespace Application.Validators.Students;
+namespace Application.UseCase.Students.Commands.Create;
 
 public class CreateStudentCommandValidator : AbstractValidator<CreateStudentCommand>
 {

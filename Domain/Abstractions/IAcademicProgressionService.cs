@@ -6,6 +6,7 @@ using Domain.Entities.Modules;
 using Domain.Entities.Subjects;
 using Domain.Entities.Cuts;
 using ErrorOr;
+using Domain.Entities.ModuleSubjects;
 
 namespace Domain.Abstractions;
 
@@ -20,7 +21,7 @@ public interface IAcademicProgressionService
         ProgramId programId,
         PeriodId periodId,
         ModuleId moduleId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         CutId cutId);
 }
 

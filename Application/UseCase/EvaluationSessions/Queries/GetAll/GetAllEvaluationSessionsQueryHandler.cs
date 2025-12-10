@@ -32,7 +32,7 @@ public class GetAllEvaluationSessionsQueryHandler : IRequestHandler<GetAllEvalua
             es.ProgramId.Value,
             es.PeriodId.Value,
             es.ModuleId.Value,
-            es.SubjectId.Value,
+            es.ModuleSubjectId.Value,
             es.CutId.Value,
             es.ProfessorId.Value,
             es.RegisteredAt,

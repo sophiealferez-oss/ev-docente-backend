@@ -9,6 +9,7 @@ using Domain.Entities.Periods;
 using Infrastructure.Persistence.Repositories.Common;
 using Microsoft.EntityFrameworkCore;
 using Domain.Specifications;
+using Domain.Entities.ModuleSubjects;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -21,7 +22,7 @@ internal sealed class CutSummaryRepository : Repository<CutSummary, CutSummaryId
     public async Task<CutSummary?> GetByCutAndProfessorAsync(
         CutId cutId,
         ProfessorId professorId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ModuleId moduleId,
         ProgramId programId,
         PeriodId periodId,
@@ -30,7 +31,7 @@ internal sealed class CutSummaryRepository : Repository<CutSummary, CutSummaryId
         var spec = new BaseSpecification<CutSummary>(cs =>
             cs.CutId == cutId &&
             cs.ProfessorId == professorId &&
-            cs.SubjectId == subjectId &&
+            cs.ModuleSubjectId == moduleSubjectId &&
             cs.ModuleId == moduleId &&
             cs.ProgramId == programId &&
             cs.PeriodId == periodId);
@@ -41,7 +42,7 @@ internal sealed class CutSummaryRepository : Repository<CutSummary, CutSummaryId
     public async Task<bool> ExistsForCutAsync(
         CutId cutId,
         ProfessorId professorId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ModuleId moduleId,
         ProgramId programId,
         PeriodId periodId,
@@ -50,7 +51,7 @@ internal sealed class CutSummaryRepository : Repository<CutSummary, CutSummaryId
         var spec = new BaseSpecification<CutSummary>(cs =>
             cs.CutId == cutId &&
             cs.ProfessorId == professorId &&
-            cs.SubjectId == subjectId &&
+            cs.ModuleSubjectId == moduleSubjectId &&
             cs.ModuleId == moduleId &&
             cs.ProgramId == programId &&
             cs.PeriodId == periodId);
@@ -69,7 +70,7 @@ internal sealed class CutSummaryRepository : Repository<CutSummary, CutSummaryId
 
     public async Task<List<CutSummary>> GetByProfessorSubjectModuleProgramPeriodAsync(
         ProfessorId professorId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ModuleId moduleId,
         ProgramId programId,
         PeriodId periodId,
@@ -77,7 +78,7 @@ internal sealed class CutSummaryRepository : Repository<CutSummary, CutSummaryId
     {
         var spec = new BaseSpecification<CutSummary>(cs =>
             cs.ProfessorId == professorId &&
-            cs.SubjectId == subjectId &&
+            cs.ModuleSubjectId == moduleSubjectId &&
             cs.ModuleId == moduleId &&
             cs.ProgramId == programId &&
             cs.PeriodId == periodId);

@@ -1,6 +1,7 @@
 
 using System.Threading;
 using Domain.Entities.StudentEnrollments;
+using Domain.Entities.ModuleSubjects; // Added
 
 namespace Domain.Abstractions;
 
@@ -8,7 +9,7 @@ public interface IStudentEnrollmentRepository : IRepository<StudentEnrollment, S
 {
     Task<StudentEnrollment?> GetById(StudentEnrollmentId id);
     Task<IReadOnlyList<StudentEnrollment>> GetActiveBySubjectAndShift(
-        Domain.Entities.Subjects.SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         Domain.Entities.Shifts.ShiftId shiftId,
         CancellationToken cancellationToken = default);
     Task<bool> HasDuplicateEnrollment(
@@ -16,6 +17,6 @@ public interface IStudentEnrollmentRepository : IRepository<StudentEnrollment, S
         Domain.Entities.Programs.ProgramId programId,
         Domain.Entities.Periods.PeriodId periodId,
         Domain.Entities.Modules.ModuleId moduleId,
-        Domain.Entities.Subjects.SubjectId? subjectId,
+        ModuleSubjectId? moduleSubjectId,
         CancellationToken cancellationToken = default);
 }

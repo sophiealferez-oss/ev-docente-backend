@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../services/api';
 import type {
@@ -35,6 +35,9 @@ export default function EvaluationSessions() {
     professorSubjectId: '',
     cutId: '',
   });
+
+  // Cache para estudiantes que no están en la lista local
+  const studentCache = useRef<Record<string, Student | null>>({});
 
   useEffect(() => {
     loadData();
@@ -103,9 +106,40 @@ export default function EvaluationSessions() {
     }
   };
 
-  const getStudentName = (id: string) => {
+  const getStudentName = async (id: string) => {
+    // Primero buscar en la lista local de estudiantes
     const student = students.find((s) => s.id === id);
-    return student ? `${student.document} - ${student.phoneNumber}` : id;
+    if (student) {
+      return student.fullName && student.document
+        ? `${student.fullName} (${student.document})`
+        : student.fullName || student.document || `ID: ${id.substring(0, 8)}`;
+    }
+
+    // Si no está en la lista local, buscar en el cache
+    if (studentCache.current[id]) {
+      const cachedStudent = studentCache.current[id];
+      if (cachedStudent) {
+        return cachedStudent.fullName && cachedStudent.document
+          ? `${cachedStudent.fullName} (${cachedStudent.document})`
+          : cachedStudent.fullName || cachedStudent.document || `ID: ${id.substring(0, 8)}`;
+      } else {
+        return `ID: ${id.substring(0, 8)}... (Estudiante no encontrado)`;
+      }
+    }
+
+    // Si no está en la lista local ni en el cache, hacer la llamada a la API
+    try {
+      const fetchedStudent = await apiClient.getStudent(id);
+      // Guardar en cache
+      studentCache.current[id] = fetchedStudent;
+      return fetchedStudent.fullName && fetchedStudent.document
+        ? `${fetchedStudent.fullName} (${fetchedStudent.document})`
+        : fetchedStudent.fullName || fetchedStudent.document || `ID: ${id.substring(0, 8)}`;
+    } catch (error) {
+      // Si falla la llamada a la API, guardar null en cache para evitar múltiples intentos fallidos
+      studentCache.current[id] = null;
+      return `ID: ${id.substring(0, 8)}... (Estudiante no encontrado)`;
+    }
   };
 
   const getProfessorName = (id: string) => {
@@ -126,6 +160,29 @@ export default function EvaluationSessions() {
     };
     const statusInfo = statusMap[status] || { text: status, color: 'secondary' };
     return statusInfo.text;
+  };
+
+  // Componente para mostrar el nombre del estudiante con carga asincrónica
+  const StudentNameDisplay = ({ studentId }: { studentId: string }) => {
+    const [studentInfo, setStudentInfo] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+      const fetchStudentInfo = async () => {
+        setLoading(true);
+        const name = await getStudentName(studentId);
+        setStudentInfo(name);
+        setLoading(false);
+      };
+
+      fetchStudentInfo();
+    }, [studentId]);
+
+    if (loading) {
+      return <span className="text-gray-400">Cargando...</span>;
+    }
+
+    return <span>{studentInfo}</span>;
   };
 
 
@@ -295,7 +352,9 @@ export default function EvaluationSessions() {
             ) : (
               sessions.map((session) => (
                 <tr key={session.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getStudentName(session.studentId)}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <StudentNameDisplay studentId={session.studentId} />
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getProfessorName(session.professorId)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${

@@ -2,7 +2,7 @@ using Domain.Entities.Students;
 using Domain.Entities.Programs;
 using Domain.Entities.Periods;
 using Domain.Entities.Modules;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Entities.Cuts;
 using Domain.Entities.Professors;
 using Domain.Entities.StudentEnrollments;
@@ -22,13 +22,13 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
     // Relaciones prevalidadas (campos principales)
     public StudentEnrollmentId StudentEnrollmentId { get; private set; }
     public ProfessorSubjectId ProfessorSubjectId { get; private set; }
-    
+
     // Campos individuales (derivados de las relaciones para compatibilidad)
     public StudentId StudentId { get; private set; }
     public ProgramId ProgramId { get; private set; }
     public PeriodId PeriodId { get; private set; }
     public ModuleId ModuleId { get; private set; }
-    public SubjectId SubjectId { get; private set; }
+    public ModuleSubjectId ModuleSubjectId { get; private set; }
     public CutId CutId { get; private set; }
     public ProfessorId ProfessorId { get; private set; }
     public DateTime RegisteredAt { get; private set; }
@@ -43,14 +43,14 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
     // Relaciones prevalidadas
     public StudentEnrollment StudentEnrollment { get; private set; } = null!;
     public ProfessorSubject ProfessorSubject { get; private set; } = null!;
-    
+
     // Relaciones individuales (para compatibilidad y acceso directo)
     public Student Student { get; private set; } = null!;
     public Cut Cut { get; private set; } = null!;
     public Program Program { get; private set; } = null!;
     public Period Period { get; private set; } = null!;
     public Domain.Entities.Modules.Module Module { get; private set; } = null!;
-    public Subject Subject { get; private set; } = null!;
+    public ModuleSubject ModuleSubject { get; private set; } = null!;
     public Professor Professor { get; private set; } = null!;
 
     public ICollection<BaseQuestionAnswer> BaseQuestionAnswers { get; private set; } = new List<BaseQuestionAnswer>();
@@ -64,7 +64,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
         ProgramId = default!;
         PeriodId = default!;
         ModuleId = default!;
-        SubjectId = default!;
+        ModuleSubjectId = default!;
         CutId = default!;
         ProfessorId = default!;
         Status = default!;
@@ -79,7 +79,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
         ProgramId programId,
         PeriodId periodId,
         ModuleId moduleId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ProfessorId professorId)
         : base(id)
     {
@@ -90,7 +90,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
         ProgramId = programId;
         PeriodId = periodId;
         ModuleId = moduleId;
-        SubjectId = subjectId;
+        ModuleSubjectId = moduleSubjectId;
         ProfessorId = professorId;
         RegisteredAt = DateTime.UtcNow;
         ScheduledDateTime = null;
@@ -109,7 +109,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
         ProgramId programId,
         PeriodId periodId,
         ModuleId moduleId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ProfessorId professorId)
     {
         var evaluationSession = new EvaluationSession(
@@ -121,7 +121,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
             programId,
             periodId,
             moduleId,
-            subjectId,
+            moduleSubjectId,
             professorId);
 
         return evaluationSession;

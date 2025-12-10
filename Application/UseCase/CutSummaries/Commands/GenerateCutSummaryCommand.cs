@@ -12,7 +12,7 @@ public record GenerateCutSummaryCommand(
     string Program,
     string Professor,
     Domain.Entities.Professors.ProfessorId ProfessorId,
-    Domain.Entities.Subjects.SubjectId SubjectId,
+    Domain.Entities.ModuleSubjects.ModuleSubjectId ModuleSubjectId,
     Domain.Entities.Modules.ModuleId ModuleId,
     Domain.Entities.Programs.ProgramId ProgramId,
     Domain.Entities.Periods.PeriodId PeriodId,

@@ -7,6 +7,7 @@ using Domain.Entities.Programs;
 using Domain.Entities.Periods;
 using Infrastructure.Persistence.Repositories.Common;
 using Domain.Specifications;
+using Domain.Entities.ModuleSubjects;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -17,7 +18,7 @@ internal sealed class SubjectSummaryRepository : Repository<SubjectSummary, Subj
     }
 
     public async Task<SubjectSummary?> GetBySubjectAndProfessorAsync(
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ProfessorId professorId,
         ModuleId moduleId,
         ProgramId programId,
@@ -25,7 +26,7 @@ internal sealed class SubjectSummaryRepository : Repository<SubjectSummary, Subj
         CancellationToken cancellationToken = default)
     {
         var spec = new BaseSpecification<SubjectSummary>(ss =>
-            ss.SubjectId == subjectId &&
+            ss.ModuleSubjectId == moduleSubjectId &&
             ss.ProfessorId == professorId &&
             ss.ModuleId == moduleId &&
             ss.ProgramId == programId &&
@@ -35,7 +36,7 @@ internal sealed class SubjectSummaryRepository : Repository<SubjectSummary, Subj
     }
 
     public async Task<bool> ExistsForSubjectAsync(
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ProfessorId professorId,
         ModuleId moduleId,
         ProgramId programId,
@@ -43,7 +44,7 @@ internal sealed class SubjectSummaryRepository : Repository<SubjectSummary, Subj
         CancellationToken cancellationToken = default)
     {
         var spec = new BaseSpecification<SubjectSummary>(ss =>
-            ss.SubjectId == subjectId &&
+            ss.ModuleSubjectId == moduleSubjectId &&
             ss.ProfessorId == professorId &&
             ss.ModuleId == moduleId &&
             ss.ProgramId == programId &&

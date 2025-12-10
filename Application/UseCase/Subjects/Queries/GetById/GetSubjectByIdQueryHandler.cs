@@ -24,7 +24,6 @@ public class GetSubjectByIdQueryHandler : IRequestHandler<GetSubjectByIdQuery, E
         return new SubjectResponse(
             subject.Id.Value,
             subject.ModuleId.Value,
-            subject.SubjectNumber,
             subject.Name,
             subject.IsDeleted // Added
         );

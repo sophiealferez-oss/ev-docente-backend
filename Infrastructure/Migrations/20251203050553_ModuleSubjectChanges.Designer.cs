@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Infrastructure.Migrations
 {
     [DbContext(typeof(EvaluacionDocenteDbContext))]
-    [Migration("20251201195908_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20251203050553_ModuleSubjectChanges")]
+    partial class ModuleSubjectChanges
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -231,6 +231,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_module");
 
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_period");
@@ -242,10 +246,6 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("ProgramId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_program");
-
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
 
                     b.Property<string>("Summary")
                         .IsRequired()
@@ -266,17 +266,17 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ModuleId");
 
+                    b.HasIndex("ModuleSubjectId");
+
                     b.HasIndex("PeriodId");
 
                     b.HasIndex("ProfessorId");
 
                     b.HasIndex("ProgramId");
 
-                    b.HasIndex("SubjectId");
-
-                    b.HasIndex("CutId", "ProfessorId", "SubjectId", "ModuleId", "ProgramId", "PeriodId")
+                    b.HasIndex("CutId", "ProfessorId", "ModuleSubjectId", "ModuleId", "ProgramId", "PeriodId")
                         .IsUnique()
-                        .HasDatabaseName("IX_CutSummary_Cut_Professor_Subject_Module_Program_Period");
+                        .HasDatabaseName("IX_CutSummary_Cut_Professor_ModuleSubject_Module_Program_Period");
 
                     b.ToTable("cut_summaries", (string)null);
                 });
@@ -323,13 +323,16 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_deleted");
 
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -337,7 +340,9 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SubjectId", "CutNumber")
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("ModuleSubjectId", "CutNumber")
                         .IsUnique();
 
                     b.ToTable("cuts", (string)null);
@@ -365,6 +370,10 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_module");
+
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
 
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid")
@@ -409,10 +418,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_student");
 
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
-
                     b.Property<string>("Summary")
                         .HasMaxLength(800)
                         .HasColumnType("character varying(800)")
@@ -430,6 +435,8 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ModuleId");
 
+                    b.HasIndex("ModuleSubjectId");
+
                     b.HasIndex("PeriodId");
 
                     b.HasIndex("ProfessorId");
@@ -443,12 +450,56 @@ namespace Infrastructure.Migrations
                     b.HasIndex("StudentId")
                         .HasDatabaseName("IX_EvalSession_StudentId");
 
-                    b.HasIndex("SubjectId");
-
-                    b.HasIndex("StudentId", "SubjectId", "CutId", "ProfessorId")
-                        .HasDatabaseName("IX_EvalSession_Student_Subject_Cut_Prof");
+                    b.HasIndex("StudentId", "ModuleSubjectId", "CutId", "ProfessorId")
+                        .HasDatabaseName("IX_EvalSession_Student_ModuleSubject_Cut_Prof");
 
                     b.ToTable("evaluation_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.ModuleSubjects.ModuleSubject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid>("ModuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_subject");
+
+                    b.Property<int>("SubjectNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("subject_number");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("ModuleId", "SubjectNumber")
+                        .IsUnique();
+
+                    b.ToTable("module_subjects", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Modules.Module", b =>
@@ -609,21 +660,26 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_deleted");
 
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<Guid>("ProfessorId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_professor");
 
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ModuleSubjectId");
+
                     b.HasIndex("SubjectId");
 
-                    b.HasIndex("ProfessorId", "SubjectId")
+                    b.HasIndex("ProfessorId", "ModuleSubjectId")
                         .IsUnique()
-                        .HasDatabaseName("IX_ProfSubject_Professor_Subject");
+                        .HasDatabaseName("IX_ProfSubject_Professor_ModuleSubject");
 
                     b.ToTable("professors_subjects", (string)null);
                 });
@@ -887,6 +943,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_module");
 
+                    b.Property<Guid?>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_period");
@@ -899,19 +959,15 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_student");
 
-                    b.Property<Guid?>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
-
                     b.HasKey("Id");
 
                     b.HasIndex("ModuleId");
 
+                    b.HasIndex("ModuleSubjectId");
+
                     b.HasIndex("PeriodId");
 
                     b.HasIndex("ProgramId");
-
-                    b.HasIndex("SubjectId");
 
                     b.HasIndex("StudentId", "ProgramId", "PeriodId")
                         .HasDatabaseName("IX_StudentEnroll_Student_Program_Period");
@@ -1006,6 +1062,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_module");
 
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_period");
@@ -1017,10 +1077,6 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("ProgramId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_program");
-
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
 
                     b.Property<int>("TotalTokens")
                         .ValueGeneratedOnAdd()
@@ -1044,9 +1100,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ProgramId");
 
-                    b.HasIndex("SubjectId", "ProfessorId", "ModuleId", "ProgramId", "PeriodId")
+                    b.HasIndex("ModuleSubjectId", "ProfessorId", "ModuleId", "ProgramId", "PeriodId")
                         .IsUnique()
-                        .HasDatabaseName("IX_SubjectSummary_Subject_Professor_Module_Program_Period");
+                        .HasDatabaseName("IX_SubjectSummary_ModuleSubject_Professor_Module_Program_Period");
 
                     b.ToTable("subject_summaries", (string)null);
                 });
@@ -1184,6 +1240,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domain.Entities.Periods.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
@@ -1202,34 +1264,32 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Cut");
 
                     b.Navigation("Module");
+
+                    b.Navigation("ModuleSubject");
 
                     b.Navigation("Period");
 
                     b.Navigation("Professor");
 
                     b.Navigation("Program");
-
-                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Domain.Entities.Cuts.Cut", b =>
                 {
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany("Cuts")
-                        .HasForeignKey("SubjectId")
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Subject");
+                    b.HasOne("Domain.Entities.Subjects.Subject", null)
+                        .WithMany("Cuts")
+                        .HasForeignKey("SubjectId");
+
+                    b.Navigation("ModuleSubject");
                 });
 
             modelBuilder.Entity("Domain.Entities.EvaluationSessions.EvaluationSession", b =>
@@ -1243,6 +1303,12 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.Modules.Module", "Module")
                         .WithMany()
                         .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1282,15 +1348,11 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Cut");
 
                     b.Navigation("Module");
+
+                    b.Navigation("ModuleSubject");
 
                     b.Navigation("Period");
 
@@ -1303,6 +1365,23 @@ namespace Infrastructure.Migrations
                     b.Navigation("Student");
 
                     b.Navigation("StudentEnrollment");
+                });
+
+            modelBuilder.Entity("Domain.Entities.ModuleSubjects.ModuleSubject", b =>
+                {
+                    b.HasOne("Domain.Entities.Modules.Module", "Module")
+                        .WithMany()
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Module");
 
                     b.Navigation("Subject");
                 });
@@ -1348,21 +1427,25 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.ProfessorSubjects.ProfessorSubject", b =>
                 {
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domain.Entities.Professors.Professor", "Professor")
                         .WithMany("ProfessorSubjects")
                         .HasForeignKey("ProfessorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
+                    b.HasOne("Domain.Entities.Subjects.Subject", null)
                         .WithMany("ProfessorSubjects")
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasForeignKey("SubjectId");
+
+                    b.Navigation("ModuleSubject");
 
                     b.Navigation("Professor");
-
-                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Domain.Entities.Professors.Professor", b =>
@@ -1413,6 +1496,11 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.Periods.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
@@ -1431,20 +1519,15 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.Navigation("Module");
+
+                    b.Navigation("ModuleSubject");
 
                     b.Navigation("Period");
 
                     b.Navigation("Program");
 
                     b.Navigation("Student");
-
-                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Domain.Entities.Students.Student", b =>
@@ -1481,6 +1564,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domain.Entities.Periods.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
@@ -1499,12 +1588,6 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("CutSummary1");
 
                     b.Navigation("CutSummary2");
@@ -1513,13 +1596,13 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("Module");
 
+                    b.Navigation("ModuleSubject");
+
                     b.Navigation("Period");
 
                     b.Navigation("Professor");
 
                     b.Navigation("Program");
-
-                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Domain.Entities.Subjects.Subject", b =>

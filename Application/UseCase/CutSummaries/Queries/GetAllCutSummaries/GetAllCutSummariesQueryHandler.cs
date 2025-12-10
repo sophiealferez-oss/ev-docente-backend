@@ -55,9 +55,9 @@ public class GetAllCutSummariesQueryHandler : IRequestHandler<GetAllCutSummaries
             predicate = predicate.And(cs => cs.SummaryValue.ToLower().Contains(searchTerm));
         }
 
-        if (filters.SubjectId.HasValue)
+        if (filters.ModuleSubjectId.HasValue)
         {
-            predicate = predicate.And(cs => cs.SubjectId.Value == filters.SubjectId.Value);
+            predicate = predicate.And(cs => cs.ModuleSubjectId.Value == filters.ModuleSubjectId.Value);
         }
 
         if (filters.ProfessorId.HasValue)
@@ -72,7 +72,8 @@ public class GetAllCutSummariesQueryHandler : IRequestHandler<GetAllCutSummaries
         var dataSpec = new BaseSpecification<CutSummary>(predicate);
         dataSpec.AddInclude(cs => cs.Cut);
         dataSpec.AddInclude(cs => cs.Professor);
-        dataSpec.AddInclude(cs => cs.Subject);
+        dataSpec.AddInclude(cs => cs.ModuleSubject);
+        dataSpec.AddInclude(cs => cs.ModuleSubject.Subject);
         dataSpec.AddInclude(cs => cs.Module);
         dataSpec.AddInclude(cs => cs.Program);
         dataSpec.AddInclude(cs => cs.Period);
@@ -99,7 +100,7 @@ public class GetAllCutSummariesQueryHandler : IRequestHandler<GetAllCutSummaries
             cutSummary.Id.Value,
             cutSummary.CutId.Value,
             cutSummary.ProfessorId.Value,
-            cutSummary.SubjectId.Value,
+            cutSummary.ModuleSubjectId.Value,
             cutSummary.ModuleId.Value,
             cutSummary.ProgramId.Value,
             cutSummary.PeriodId.Value,
@@ -122,11 +123,10 @@ public class GetAllCutSummariesQueryHandler : IRequestHandler<GetAllCutSummaries
                 null, // PhoneNumber property doesn't exist in Professor entity
                 cutSummary.Professor.IsDeleted
             ) : null,
-            cutSummary.Subject != null ? new SubjectResponse(
-                cutSummary.Subject.Id.Value,
-                cutSummary.Subject.SubjectNumber,
-                cutSummary.Subject.Name,
-                cutSummary.Subject.IsDeleted
+            cutSummary.ModuleSubject?.Subject != null ? new SubjectResponse(
+                cutSummary.ModuleSubject.Subject.Id.Value,
+                cutSummary.ModuleSubject.Subject.Name,
+                cutSummary.ModuleSubject.Subject.IsDeleted
             ) : null,
             cutSummary.Module != null ? new ModuleResponse(
                 cutSummary.Module.Id.Value,

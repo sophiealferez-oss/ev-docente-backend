@@ -1,7 +1,7 @@
 
 using Domain.Entities.Professors;
+using Domain.Entities.ModuleSubjects;
 using Domain.Entities.ProfessorSubjects;
-using Domain.Entities.Subjects;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
@@ -22,11 +22,12 @@ public class ProfessorSubjectConfiguration : IEntityTypeConfiguration<ProfessorS
             professorId => professorId.Value,
             value => new ProfessorId(value)).HasColumnName("id_professor");
 
-        builder.Property(ps => ps.SubjectId).HasConversion(
-            subjectId => subjectId.Value,
-            value => new SubjectId(value)).HasColumnName("id_subject");
+        builder.Property(ps => ps.ModuleSubjectId).HasConversion(
+            moduleSubjectId => moduleSubjectId.Value,
+            value => new ModuleSubjectId(value)).HasColumnName("id_module_subject");
 
-        builder.HasIndex(ps => new { ps.ProfessorId, ps.SubjectId }).IsUnique();
+        // Índice no único para permitir duplicados (máximo 2 activos controlado por lógica de negocio)
+        builder.HasIndex(ps => new { ps.ProfessorId, ps.ModuleSubjectId });
 
         builder.Property(ps => ps.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
         builder.Property(ps => ps.CreatedAt).HasColumnName("created_at");
@@ -36,9 +37,9 @@ public class ProfessorSubjectConfiguration : IEntityTypeConfiguration<ProfessorS
             .HasForeignKey(ps => ps.ProfessorId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(ps => ps.Subject)
-            .WithMany(s => s.ProfessorSubjects)
-            .HasForeignKey(ps => ps.SubjectId)
+        builder.HasOne(ps => ps.ModuleSubject)
+            .WithMany()
+            .HasForeignKey(ps => ps.ModuleSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

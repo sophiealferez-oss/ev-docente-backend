@@ -10,6 +10,11 @@ using Domain.Entities.Professors;
 using Domain.Entities.Modules;
 using Domain.Entities.Programs;
 using Domain.Entities.Periods;
+using Domain.Entities.ModuleSubjects;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace WebAPI.Controllers;
 
@@ -34,24 +39,19 @@ public class SubjectSummaryDebugController : ControllerBase
         _evaluationSessionRepository = evaluationSessionRepository;
     }
 
-    [HttpGet("debug-subject/{subjectId}")]
+    [HttpGet("debug-modulesubject/{moduleSubjectId}")]
     public async Task<ActionResult> GetSubjectSummaryDebugInfo(
-        Guid subjectId,
+        Guid moduleSubjectId,
         CancellationToken cancellationToken = default)
     {
-        var subjectSummaryId = new Domain.Entities.Subjects.SubjectId(subjectId);
+        var moduleSubjectIdTyped = new ModuleSubjectId(moduleSubjectId);
 
-        // Get all cut summaries from the database
-        // Since there's no direct method to get by subject ID, we'll get all cut summaries
-        // and filter by subject ID in memory
         var allCutSummaries = _cutSummaryRepository.GetAll().ToList();
-        var cutSummaries = allCutSummaries.Where(cs => cs.SubjectId.Value == subjectId).ToList();
+        var cutSummaries = allCutSummaries.Where(cs => cs.ModuleSubjectId.Value == moduleSubjectId).ToList();
 
-        // Get all cuts for this subject
-        var cuts = await _cutRepository.GetBySubjectIdAsync(subjectSummaryId, cancellationToken);
+        var cuts = await _cutRepository.GetByModuleSubjectIdAsync(moduleSubjectIdTyped, cancellationToken);
 
-        // Group the information by professor, module, program, period combination
-        var groupedInfo = new Dictionary<string, dynamic>();
+        var groupedInfo = new Dictionary<string, SubjectSummaryGroupedInfo>();
 
         foreach (var summary in cutSummaries)
         {
@@ -59,31 +59,31 @@ public class SubjectSummaryDebugController : ControllerBase
 
             if (!groupedInfo.ContainsKey(key))
             {
-                groupedInfo[key] = new {
-                    professorId = summary.ProfessorId.Value,
-                    moduleId = summary.ModuleId.Value,
-                    programId = summary.ProgramId.Value,
-                    periodId = summary.PeriodId.Value,
-                    cutSummaries = new List<CutSummary>(),
-                    expectedCuts = new List<int>() { 1, 2, 3 }
+                groupedInfo[key] = new SubjectSummaryGroupedInfo
+                {
+                    ProfessorId = summary.ProfessorId.Value,
+                    ModuleId = summary.ModuleId.Value,
+                    ProgramId = summary.ProgramId.Value,
+                    PeriodId = summary.PeriodId.Value,
+                    CutSummaries = new List<CutSummary>(),
+                    ExpectedCuts = new List<int> { 1, 2, 3 }
                 };
             }
 
-            groupedInfo[key].cutSummaries.Add(summary);
+            groupedInfo[key].CutSummaries.Add(summary);
         }
 
-        // Check for subject summaries that match these combinations
         var result = new List<object>();
 
         foreach (var kvp in groupedInfo)
         {
-            var professorId = new Domain.Entities.Professors.ProfessorId(kvp.Value.professorId);
-            var moduleId = new Domain.Entities.Modules.ModuleId(kvp.Value.moduleId);
-            var programId = new Domain.Entities.Programs.ProgramId(kvp.Value.programId);
-            var periodId = new Domain.Entities.Periods.PeriodId(kvp.Value.periodId);
+            var professorId = new ProfessorId(kvp.Value.ProfessorId);
+            var moduleId = new ModuleId(kvp.Value.ModuleId);
+            var programId = new ProgramId(kvp.Value.ProgramId);
+            var periodId = new PeriodId(kvp.Value.PeriodId);
 
             var subjectSummary = await _subjectSummaryRepository.GetBySubjectAndProfessorAsync(
-                subjectSummaryId,
+                moduleSubjectIdTyped,
                 professorId,
                 moduleId,
                 programId,
@@ -93,30 +93,45 @@ public class SubjectSummaryDebugController : ControllerBase
             var cutSummaryIds = new List<Guid>();
             var cutNumbers = new List<int>();
 
-            foreach (var cs in kvp.Value.cutSummaries)
+            foreach (var cs in kvp.Value.CutSummaries)
             {
                 cutSummaryIds.Add(cs.Id.Value);
-                cutNumbers.Add(cs.Cut.CutNumber);
+                // Ensure Cut navigation property is loaded to access CutNumber
+                var relatedCut = cuts?.FirstOrDefault(c => c.Id == cs.CutId);
+                if (relatedCut != null)
+                {
+                    cutNumbers.Add(relatedCut.CutNumber);
+                }
             }
 
             result.Add(new {
-                subjectId = subjectId,
-                professorId = kvp.Value.professorId,
-                moduleId = kvp.Value.moduleId,
-                programId = kvp.Value.programId,
-                periodId = kvp.Value.periodId,
-                cutSummariesCount = kvp.Value.cutSummaries.Count,
-                hasSubjectSummary = subjectSummary != null,
-                subjectSummaryId = subjectSummary?.Id.Value,
-                cutSummaryIds = cutSummaryIds,
-                cutNumbers = cutNumbers
+                ModuleSubjectId = moduleSubjectId,
+                ProfessorId = kvp.Value.ProfessorId,
+                ModuleId = kvp.Value.ModuleId,
+                ProgramId = kvp.Value.ProgramId,
+                PeriodId = kvp.Value.PeriodId,
+                CutSummariesCount = kvp.Value.CutSummaries.Count,
+                HasSubjectSummary = subjectSummary != null,
+                SubjectSummaryId = subjectSummary?.Id.Value,
+                CutSummaryIds = cutSummaryIds,
+                CutNumbers = cutNumbers
             });
         }
 
         return Ok(new {
-            subjectId = subjectId,
-            totalCutSummaries = cutSummaries.Count,
-            summaryGroups = result
+            ModuleSubjectId = moduleSubjectId,
+            TotalCutSummaries = cutSummaries.Count,
+            SummaryGroups = result
         });
+    }
+
+    private class SubjectSummaryGroupedInfo
+    {
+        public Guid ProfessorId { get; set; }
+        public Guid ModuleId { get; set; }
+        public Guid ProgramId { get; set; }
+        public Guid PeriodId { get; set; }
+        public List<CutSummary> CutSummaries { get; set; } = new List<CutSummary>();
+        public List<int> ExpectedCuts { get; set; } = new List<int> { 1, 2, 3 };
     }
 }

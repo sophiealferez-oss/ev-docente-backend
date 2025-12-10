@@ -19,9 +19,9 @@ public class StudentEnrollmentsController : BaseController
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters pagination, [FromQuery] FilterParameters? filters)
+    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters pagination, [FromQuery] StudentEnrollmentFilterParameters? filters)
     {
-        var query = new GetAllStudentEnrollmentsQuery(pagination, filters ?? new FilterParameters());
+        var query = new GetAllStudentEnrollmentsQuery(pagination, filters ?? new StudentEnrollmentFilterParameters());
         var result = await _mediator.Send(query);
         return Ok(result);
     }
@@ -46,16 +46,12 @@ public class StudentEnrollmentsController : BaseController
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateStudentEnrollmentRequest request)
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateStudentEnrollmentCommand command)
     {
-        var command = new UpdateStudentEnrollmentCommand(
-            id,
-            request.StudentId,
-            request.ProgramId,
-            request.PeriodId,
-            request.ModuleId,
-            request.SubjectId
-        );
+        if (id != command.Id)
+        {
+            return BadRequest();
+        }
 
         var result = await _mediator.Send(command);
 

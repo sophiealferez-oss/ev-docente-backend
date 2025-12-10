@@ -23,7 +23,7 @@ public class GetProfessorByIdQueryHandler : IRequestHandler<GetProfessorByIdQuer
 
         return new ProfessorResponse(
             professor.Id.Value,
-            professor.ShiftId?.Value,
+            null, // Ya no se almacena ShiftId directamente en Professor
             professor.FullName,
             professor.Document,
             professor.IsDeleted

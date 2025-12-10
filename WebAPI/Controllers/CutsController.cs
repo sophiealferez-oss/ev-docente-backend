@@ -19,9 +19,9 @@ public class CutsController : BaseController
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters pagination, [FromQuery] FilterParameters? filters)
+    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters pagination, [FromQuery] CutFilterParameters? filters)
     {
-        var query = new GetAllCutsQuery(pagination, filters ?? new FilterParameters());
+        var query = new GetAllCutsQuery(pagination, filters ?? new CutFilterParameters());
         var result = await _mediator.Send(query);
         return Ok(result);
     }

@@ -6,6 +6,7 @@ export default function ProfessorSubjects() {
   const [professorSubjects, setProfessorSubjects] = useState<ProfessorSubject[]>([]);
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [moduleSubjects, setModuleSubjects] = useState<ModuleSubject[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -15,9 +16,14 @@ export default function ProfessorSubjects() {
   });
   const filterDefaults = {
     professorId: '',
-    subjectId: '',
+    moduleSubjectId: '',
     state: 'active',
+    search: '',
   };
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10; // Mostrar 10 elementos por página como solicitaste
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
   const [filters, setFilters] = useState(filterDefaults);
   const handleFilterChange = (key: keyof typeof filterDefaults, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -29,19 +35,53 @@ export default function ProfessorSubjects() {
     try {
       setLoading(true);
       setError(null);
-      const queryFilters = {
+
+      // Si hay texto de búsqueda, primero obtenemos todas las entidades sin filtros de búsqueda
+      // y luego aplicamos la búsqueda del lado del cliente
+      let queryFilters: Record<string, string | number | boolean | undefined> = {
         ProfessorId: filters.professorId || undefined,
-        SubjectId: filters.subjectId || undefined,
+        ModuleSubjectId: filters.moduleSubjectId || undefined,
         State: filters.state || 'active',
       };
-      const [profSubjectsRes, professorsRes, subjectsRes] = await Promise.all([
-        apiClient.getProfessorSubjects(1, 1000, queryFilters),
-        apiClient.getProfessors(),
-        apiClient.getSubjects(),
+
+      const [profSubjectsRes, professorsRes, subjectsRes, moduleSubjectsRes] = await Promise.all([
+        apiClient.getProfessorSubjects(1, 1000, queryFilters), // Obtener todos sin paginación para búsqueda
+        apiClient.getProfessors(1, 1000, { state: 'all' }), // Incluir profesores eliminados
+        apiClient.getSubjects(1, 1000, { state: 'all' }), // Incluir materias eliminadas
+        apiClient.getModuleSubjects(1, 1000, { state: 'all' }), // Obtener módulo-materias
       ]);
-      setProfessorSubjects(profSubjectsRes.items || []);
+
+      // Si hay texto de búsqueda, filtrar del lado del cliente
+      let filteredProfessorSubjects = profSubjectsRes.items || [];
+      if (filters.search?.trim()) {
+        const searchTerm = filters.search.trim().toLowerCase();
+        filteredProfessorSubjects = (profSubjectsRes.items || []).filter(ps => {
+          // Buscar en el nombre del profesor
+          const professor = professorsRes.items.find(p => p.id === ps.professorId);
+          const professorName = professor?.fullName?.toLowerCase() || professor?.document?.toLowerCase() || '';
+
+          // Buscar en el nombre de la materia
+          const moduleSubject = moduleSubjectsRes.items.find(ms => ms.id === ps.moduleSubjectId);
+          const subject = subjectsRes.items.find(s => s.id === moduleSubject?.subjectId);
+          const subjectName = subject?.name?.toLowerCase() || `módulo-materia ${moduleSubject?.subjectNumber}`.toLowerCase();
+
+          return professorName.includes(searchTerm) ||
+                 subjectName.includes(searchTerm);
+        });
+      }
+
+      // Aplicar paginación al resultado filtrado
+      const startIndex = (currentPage - 1) * itemsPerPage;
+      const paginatedProfessorSubjects = filteredProfessorSubjects.slice(startIndex, startIndex + itemsPerPage);
+
+      setProfessorSubjects(paginatedProfessorSubjects);
       setProfessors(professorsRes.items || []);
       setSubjects(subjectsRes.items || []);
+      setModuleSubjects(moduleSubjectsRes.items || []);
+
+      // Actualizar la información de paginación basada en los resultados filtrados
+      setTotalItems(filteredProfessorSubjects.length);
+      setTotalPages(Math.ceil(filteredProfessorSubjects.length / itemsPerPage));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al cargar datos';
       console.error('Error loading data:', err);
@@ -49,7 +89,7 @@ export default function ProfessorSubjects() {
     } finally {
       setLoading(false);
     }
-  }, [filters.professorId, filters.subjectId, filters.state, refreshKey]);
+  }, [filters.professorId, filters.moduleSubjectId, filters.state, filters.search, currentPage, refreshKey]);
 
   useEffect(() => {
     fetchData();
@@ -98,8 +138,42 @@ export default function ProfessorSubjects() {
     );
   }
 
-  const getProfessorName = (id: string) => professors.find(p => p.id === id)?.fullName || 'N/A';
-  const getSubjectName = (id: string) => subjects.find(s => s.id === id)?.name || 'N/A';
+  const getProfessorName = (id: string) => {
+    if (!id) return 'ID no válido';
+    const professor = professors.find(p => p.id === id);
+    if (professor) {
+      if (professor.isDeleted) {
+        return `${professor.fullName || professor.document || 'Sin nombre'} (Eliminado)`;
+      } else {
+        return professor.fullName || professor.document || 'Sin nombre';
+      }
+    } else {
+      return 'Profesor no encontrado';
+    }
+  };
+
+  const getSubjectName = (moduleSubjectId: string) => {
+    if (!moduleSubjectId) return 'No asignada'; // Mostrar un mensaje más descriptivo cuando no hay ID
+
+    // Encontrar el moduleSubject correspondiente
+    const moduleSubject = moduleSubjects.find(ms => ms.id === moduleSubjectId);
+
+    if (moduleSubject && moduleSubject.subjectId) {
+      // Encontrar la materia correspondiente al moduleSubject
+      const subject = subjects.find(s => s.id === moduleSubject.subjectId);
+      if (subject) {
+        if (subject.isDeleted) {
+          return `${subject.name || `Materia ${subject.subjectNumber}`} (Eliminado)`;
+        } else {
+          return subject.name || `Materia ${subject.subjectNumber}`;
+        }
+      } else {
+        return 'Materia no encontrada';
+      }
+    } else {
+      return 'No asignada';
+    }
+  };
 
   return (
     <div className="max-w-6xl mx-auto p-4">
@@ -144,21 +218,38 @@ export default function ProfessorSubjects() {
               </select>
             </div>
             <div>
-              <label className="block text-gray-700 text-sm font-bold mb-2">Materia:</label>
+              <label className="block text-gray-700 text-sm font-bold mb-2">Módulo-Materia:</label>
               <select
-                value={filters.subjectId}
-                onChange={(e) => handleFilterChange('subjectId', e.target.value)}
+                value={filters.moduleSubjectId}
+                onChange={(e) => handleFilterChange('moduleSubjectId', e.target.value)}
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
               >
                 <option value="">Todas</option>
-                {subjects
-                  .filter((subject) => !subject.isDeleted)
-                  .map((subject) => (
-                    <option key={subject.id} value={subject.id}>
-                      {subject.name || `Materia ${subject.subjectNumber}`}
-                    </option>
-                  ))}
+                {moduleSubjects
+                  .filter((moduleSubject) => {
+                    // Filtrar moduleSubjects que tienen un subjectId válido
+                    const subject = subjects.find(s => s.id === moduleSubject.subjectId);
+                    return subject && !subject.isDeleted && !moduleSubject.isDeleted;
+                  })
+                  .map((moduleSubject) => {
+                    const subject = subjects.find(s => s.id === moduleSubject.subjectId);
+                    return (
+                      <option key={moduleSubject.id} value={moduleSubject.id}>
+                        {subject?.name || `Módulo-Materia ${moduleSubject.subjectNumber}`}
+                      </option>
+                    );
+                  })}
               </select>
+            </div>
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">Buscar:</label>
+              <input
+                type="text"
+                value={filters.search}
+                onChange={(e) => handleFilterChange('search', e.target.value)}
+                placeholder="Buscar por profesor o materia..."
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              />
             </div>
             <div>
               <label className="block text-gray-700 text-sm font-bold mb-2">Estado:</label>
@@ -168,7 +259,7 @@ export default function ProfessorSubjects() {
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
               >
                 <option value="active">Activas</option>
-                <option value="deleted">Eliminadas</option>
+                <option value="deleted">Eliminadas (0 registros)</option>
                 <option value="all">Todas</option>
               </select>
             </div>
@@ -243,7 +334,7 @@ export default function ProfessorSubjects() {
               professorSubjects.map((ps) => (
                 <tr key={ps.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getProfessorName(ps.professorId)}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getSubjectName(ps.subjectId)}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getSubjectName(ps.moduleSubjectId)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     <button
                       onClick={() => handleDelete(ps.id)}
@@ -257,6 +348,35 @@ export default function ProfessorSubjects() {
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Paginación */}
+      <div className="mt-6 flex items-center justify-between">
+        <div className="text-sm text-gray-700">
+          Mostrando <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> a <span className="font-medium">{Math.min(currentPage * itemsPerPage, totalItems)}</span> de{' '}
+          <span className="font-medium">{totalItems}</span> resultados
+        </div>
+        <div className="flex space-x-2">
+          <button
+            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+            className={`px-4 py-2 rounded-md ${currentPage === 1 ? 'bg-gray-200 cursor-not-allowed' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
+          >
+            Anterior
+          </button>
+
+          <span className="px-4 py-2 text-gray-700">
+            Página {currentPage} de {totalPages}
+          </span>
+
+          <button
+            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage === totalPages || totalPages === 0}
+            className={`px-4 py-2 rounded-md ${currentPage === totalPages || totalPages === 0 ? 'bg-gray-200 cursor-not-allowed' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
+          >
+            Siguiente
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 using Domain.Entities.EvaluationSessions;
+using Domain.Entities.ModuleSubjects;
 
 namespace Domain.Abstractions;
 
@@ -10,7 +11,7 @@ public interface IEvaluationSessionRepository : IRepository<EvaluationSession, E
         Domain.Entities.Programs.ProgramId programId,
         Domain.Entities.Periods.PeriodId periodId,
         Domain.Entities.Modules.ModuleId moduleId,
-        Domain.Entities.Subjects.SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         Domain.Entities.Cuts.CutId cutId);
     Task<IEnumerable<EvaluationSession>> GetScheduledSessions(DateTime? fromDate = null);
     Task<EvaluationSession?> GetCurrentSessionForStudent(Domain.Entities.Students.StudentId studentId);

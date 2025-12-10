@@ -24,7 +24,7 @@ public class ProgramTypeCode : ValueObject
             return Errors.ProgramType.CodeTooLong;
         }
 
-        var validCodes = new[] { "profesional", "posgrado", "tecnico" };
+        var validCodes = new[] { "TECNICO", "PREGRADO", "POSTGRADO" };
         if (!validCodes.Contains(value, StringComparer.OrdinalIgnoreCase))
         {
             return Errors.ProgramType.InvalidCode;

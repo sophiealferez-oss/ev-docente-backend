@@ -7,7 +7,6 @@ public class UpdateSubjectCommandValidator : AbstractValidator<UpdateSubjectComm
 {
     public UpdateSubjectCommandValidator()
     {
-        RuleFor(x => x.SubjectNumber).NotEmpty().GreaterThan(0);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
     }
 }

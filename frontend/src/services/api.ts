@@ -802,6 +802,16 @@ class ApiClient {
     });
   }
 
+  // Module Subjects
+  async getModuleSubjects(
+    page: number = 1,
+    pageSize: number = 100,
+    filters?: QueryFilters
+  ): Promise<PaginatedResponse<ModuleSubject>> {
+    const endpoint = this.buildPaginatedEndpoint('/ModuleSubjects', { page, pageSize }, filters);
+    return this.request<PaginatedResponse<ModuleSubject>>(endpoint);
+  }
+
   // Delete Evaluation Session (already have get and create)
   async deleteEvaluationSession(id: string): Promise<void> {
     return this.request<void>(`/EvaluationSession/${id}`, {

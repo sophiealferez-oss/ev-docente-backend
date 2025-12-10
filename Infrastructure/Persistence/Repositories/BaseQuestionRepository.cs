@@ -23,8 +23,12 @@ public class BaseQuestionRepository : Repository<BaseQuestion, BaseQuestionId>, 
 
     public async Task<bool> AlreadyExists(string statement)
     {
-        return await DbContext.Set<BaseQuestion>()
-            .AnyAsync(bq => bq.Statement.Value == statement);
+        // Obtener todas las preguntas base y evaluar en cliente para evitar problemas de traducción LINQ
+        var allBaseQuestions = await DbContext.Set<BaseQuestion>()
+            .ToListAsync();
+
+        // Evaluar en cliente
+        return allBaseQuestions.Any(bq => bq.Statement.Value == statement);
     }
 
     public async Task<BaseQuestion?> GetFirstQuestionForEvaluationSessionAsync(EvaluationSessionId evaluationSessionId, CancellationToken cancellationToken)

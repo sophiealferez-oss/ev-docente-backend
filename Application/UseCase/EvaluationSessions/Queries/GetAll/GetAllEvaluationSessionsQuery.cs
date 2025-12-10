@@ -10,7 +10,7 @@ public record EvaluationSessionResponse(
     Guid ProgramId,
     Guid PeriodId,
     Guid ModuleId,
-    Guid SubjectId,
+    Guid ModuleSubjectId,
     Guid CutId,
     Guid ProfessorId,
     DateTime RegisteredAt,

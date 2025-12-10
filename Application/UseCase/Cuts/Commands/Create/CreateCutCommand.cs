@@ -3,6 +3,6 @@ using ErrorOr;
 namespace Application.UseCase.Cuts.Commands.Create;
 
 public record CreateCutCommand(
-    Guid SubjectId,
+    Guid ModuleSubjectId,
     int CutNumber
 ) : IRequest<ErrorOr<Guid>>;

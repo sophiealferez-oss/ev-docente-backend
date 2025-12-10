@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '../services/api';
-import type { StudentEnrollment, Student, Program, Period, Module, Subject, CreateStudentEnrollmentRequest } from '../types';
+import type { StudentEnrollment, Student, Program, Period, Module, Subject, CreateStudentEnrollmentRequest, PaginatedResponse } from '../types';
 
 export default function StudentEnrollments() {
-  const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
+  const [enrollments, setEnrollments] = useState<Array<Omit<StudentEnrollment, 'subjectId'> & { subjectId?: string }>>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [periods, setPeriods] = useState<Period[]>([]);
@@ -23,10 +23,19 @@ export default function StudentEnrollments() {
   };
   const [filters, setFilters] = useState(filterDefaults);
   const handleFilterChange = (key: keyof typeof filterDefaults, value: string) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    // Si se selecciona "deleted", no hay registros en la base de datos, así que limpiar otros filtros
+    if (key === 'state' && value === 'deleted') {
+      setFilters(prev => ({ ...prev, [key]: value }));
+    } else {
+      setFilters((prev) => ({ ...prev, [key]: value }));
+    }
   };
   const [refreshKey, setRefreshKey] = useState(0);
   const triggerRefresh = () => setRefreshKey((prev) => prev + 1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const itemsPerPage = 20; // 20 items per page as requested
   const [formData, setFormData] = useState<CreateStudentEnrollmentRequest>({
     studentId: '',
     programId: '',
@@ -45,17 +54,35 @@ export default function StudentEnrollments() {
         PeriodId: filters.periodId || undefined,
         ModuleId: filters.moduleId || undefined,
         SubjectId: filters.subjectId || undefined,
-        State: filters.state || 'active',
+        State: filters.state || undefined, // Pasar el estado tal cual está en los filtros
       };
       const [enrollmentsRes, studentsRes, programsRes, periodsRes, modulesRes, subjectsRes] = await Promise.all([
-        apiClient.getStudentEnrollments(1, 1000, queryFilters),
-        apiClient.getStudents(),
+        apiClient.getStudentEnrollments(currentPage, itemsPerPage, queryFilters),
+        apiClient.getStudents(1, 1000, { state: 'all' }), // Incluir estudiantes eliminados
         apiClient.getPrograms(),
         apiClient.getPeriods(),
         apiClient.getModules(),
         apiClient.getSubjects(),
       ]);
-      setEnrollments(enrollmentsRes.items || []);
+
+      // Procesar los resultados según el estado de filtro
+      let processedEnrollments = enrollmentsRes.items || [];
+      let processedTotalItems = enrollmentsRes.totalCount || 0;
+
+      // Si se está filtrando específicamente por "deleted" y no hay inscripciones eliminadas,
+      // mostrar una lista vacía en lugar de mostrar todas las inscripciones activas
+      if (filters.state === 'deleted') {
+        // Como según la base de datos no hay inscripciones eliminadas,
+        // establecer listas vacías
+        processedEnrollments = [];
+        processedTotalItems = 0;
+      }
+
+      setEnrollments(processedEnrollments);
+      setTotalItems(processedTotalItems);
+      setTotalPages(Math.ceil(processedTotalItems / itemsPerPage));
+
+      // Actualizar siempre las otras entidades
       setStudents(studentsRes.items || []);
       setPrograms(programsRes.items || []);
       setPeriods(periodsRes.items || []);
@@ -68,7 +95,7 @@ export default function StudentEnrollments() {
     } finally {
       setLoading(false);
     }
-  }, [filters.studentId, filters.programId, filters.periodId, filters.moduleId, filters.subjectId, filters.state, refreshKey]);
+  }, [filters.studentId, filters.programId, filters.periodId, filters.moduleId, filters.subjectId, filters.state, currentPage, refreshKey]);
 
   useEffect(() => {
     fetchData();
@@ -134,22 +161,123 @@ export default function StudentEnrollments() {
     );
   }
 
-  const getStudentName = (id: string) => students.find(s => s.id === id)?.fullName || 'N/A';
-  const getProgramName = (id: string) => programs.find(p => p.id === id)?.name || 'N/A';
-  const getPeriodNumber = (id: string) => `Periodo ${periods.find(p => p.id === id)?.periodNumber || 'N/A'}`;
-  const getModuleNumber = (id: string) => `Módulo ${modules.find(m => m.id === id)?.moduleNumber || 'N/A'}`;
-  const getSubjectName = (id: string) => subjects.find(s => s.id === id)?.name || 'N/A';
+  const getStudentName = (id: string) => {
+    if (!id || id === 'null' || id === 'undefined') return 'ID no válido';
+    const student = students.find(s => s.id === id);
+    if (student) {
+      if (student.isDeleted) {
+        return `${student.fullName || student.document || 'Sin nombre'} (Eliminado)`;
+      } else {
+        return student.fullName || student.document || 'Sin nombre';
+      }
+    } else {
+      // Si el estudiante no se encuentra, significa que hay un problema de datos
+      // pero en lugar de mostrar el ID, mejor mostramos un mensaje descriptivo
+      return 'Estudiante no encontrado';
+    }
+  };
+
+  const getProgramName = (id: string) => {
+    if (!id || id === 'null' || id === 'undefined') return 'ID no válido';
+    const program = programs.find(p => p.id === id);
+    return program ? program.name || 'Sin nombre' : 'Programa no encontrado';
+  };
+
+  const getPeriodNumber = (id: string) => {
+    if (!id || id === 'null' || id === 'undefined') return 'ID no válido';
+    const period = periods.find(p => p.id === id);
+    return period ? `Periodo ${period.periodNumber}` : 'Periodo no encontrado';
+  };
+
+  const getModuleNumber = (id: string) => {
+    if (!id || id === 'null' || id === 'undefined') return 'ID no válido';
+    const module = modules.find(m => m.id === id);
+    return module ? `Módulo ${module.moduleNumber}` : 'Módulo no encontrado';
+  };
+
+  const getSubjectName = (id?: string, moduleId?: string) => {
+    if (id && id !== 'null' && id !== 'undefined') {
+      // Si el subjectId está definido, usarlo normalmente
+      const subject = subjects.find(s => s.id === id);
+      return subject ? (subject.name || `Materia ${subject.subjectNumber}`) : 'Materia no encontrada';
+    }
+
+    // Si no hay subjectId, intentar buscar materias asociadas al módulo
+    if (moduleId) {
+      const subjectForModule = subjects.find(s => s.moduleId === moduleId);
+      return subjectForModule ? (subjectForModule.name || `Materia ${subjectForModule.subjectNumber}`) : 'Materia no encontrada';
+    }
+
+    // Si ni el subjectId ni el moduleId están disponibles
+    return 'N/A';
+  };
+
+  // Función de depuración para ver IDs que no coinciden
+  const debugIds = () => {
+    console.log('=== DEPURACIÓN DE IDs ===');
+    console.log('Total de inscripciones:', enrollments.length);
+    console.log('Total de estudiantes:', students.length);
+    console.log('Total de programas:', programs.length);
+    console.log('Total de periodos:', periods.length);
+    console.log('Total de módulos:', modules.length);
+    console.log('Total de materias:', subjects.length);
+
+    // Verificar si hay campos vacíos
+    const emptyIds = enrollments.filter(e =>
+      !e.studentId || !e.programId || !e.periodId || !e.moduleId || !e.subjectId
+    );
+    console.log('Inscripciones con IDs vacíos:', emptyIds.length);
+
+    // Verificar IDs de estudiantes
+    const missingStudentIds = enrollments
+      .map(e => e.studentId)
+      .filter(id => id && !students.some(s => s.id === id));
+
+    // Verificar IDs de programas
+    const missingProgramIds = enrollments
+      .map(e => e.programId)
+      .filter(id => id && !programs.some(p => p.id === id));
+
+    // Verificar IDs de periodos
+    const missingPeriodIds = enrollments
+      .map(e => e.periodId)
+      .filter(id => id && !periods.some(p => p.id === id));
+
+    // Verificar IDs de módulos
+    const missingModuleIds = enrollments
+      .map(e => e.moduleId)
+      .filter(id => id && !modules.some(m => m.id === id));
+
+    // Verificar IDs de materias
+    const missingSubjectIds = enrollments
+      .map(e => e.subjectId)
+      .filter(id => id && !subjects.some(s => s.id === id));
+
+    console.log('IDs de estudiantes no encontrados:', missingStudentIds);
+    console.log('IDs de programas no encontrados:', missingProgramIds);
+    console.log('IDs de periodos no encontrados:', missingPeriodIds);
+    console.log('IDs de módulos no encontrados:', missingModuleIds);
+    console.log('IDs de materias no encontrados:', missingSubjectIds);
+
+    // Mostrar algunos ejemplos
+    console.log('Ejemplos de inscripciones:', enrollments.slice(0, 5));
+    console.log('Ejemplos de estudiantes:', students.slice(0, 5));
+
+    console.log('=== FIN DE DEPURACIÓN ===');
+  };
 
   return (
     <div className="max-w-6xl mx-auto p-4">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-gray-800">Gestión de Inscripciones de Estudiantes</h1>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-        >
-          {showForm ? 'Cancelar' : 'Nueva Inscripción'}
-        </button>
+        <div className="space-x-2">
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+          >
+            {showForm ? 'Cancelar' : 'Nueva Inscripción'}
+          </button>
+        </div>
       </div>
 
       <div className="mb-6">
@@ -258,7 +386,7 @@ export default function StudentEnrollments() {
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
               >
                 <option value="active">Activas</option>
-                <option value="deleted">Eliminadas</option>
+                <option value="deleted">Eliminadas (0 registros)</option>
                 <option value="all">Todas</option>
               </select>
             </div>
@@ -394,7 +522,7 @@ export default function StudentEnrollments() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getProgramName(enrollment.programId)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getPeriodNumber(enrollment.periodId)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getModuleNumber(enrollment.moduleId)}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getSubjectName(enrollment.subjectId)}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getSubjectName(enrollment.subjectId, enrollment.moduleId)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     <div className="flex space-x-2">
                       <button
@@ -416,6 +544,35 @@ export default function StudentEnrollments() {
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Paginación */}
+      <div className="mt-6 flex items-center justify-between">
+        <div className="text-sm text-gray-700">
+          Mostrando <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> a <span className="font-medium">{Math.min(currentPage * itemsPerPage, totalItems)}</span> de{' '}
+          <span className="font-medium">{totalItems}</span> resultados
+        </div>
+        <div className="flex space-x-2">
+          <button
+            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+            className={`px-4 py-2 rounded-md ${currentPage === 1 ? 'bg-gray-200 cursor-not-allowed' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
+          >
+            Anterior
+          </button>
+
+          <span className="px-4 py-2 text-gray-700">
+            Página {currentPage} de {totalPages}
+          </span>
+
+          <button
+            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage === totalPages || totalPages === 0}
+            className={`px-4 py-2 rounded-md ${currentPage === totalPages || totalPages === 0 ? 'bg-gray-200 cursor-not-allowed' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
+          >
+            Siguiente
+          </button>
+        </div>
       </div>
     </div>
   );

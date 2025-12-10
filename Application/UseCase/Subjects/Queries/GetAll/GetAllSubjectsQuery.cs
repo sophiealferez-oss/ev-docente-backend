@@ -10,7 +10,6 @@ public record GetAllSubjectsQuery(
 public record SubjectResponse(
     Guid Id,
     Guid ModuleId,
-    int SubjectNumber,
     string? Name,
     bool IsDeleted
 );

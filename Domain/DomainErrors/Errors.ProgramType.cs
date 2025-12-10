@@ -30,7 +30,7 @@ public static partial class Errors
             "The program type with the specified identifier was not found.");
         public static Error InvalidCode => Error.Validation(
             "ProgramType.InvalidCode",
-            "The program type code must be 'profesional', 'posgrado' or 'tecnico'.");
+            "The program type code must be 'TECNICO', 'PREGRADO' or 'POSTGRADO'.");
 
 
     }

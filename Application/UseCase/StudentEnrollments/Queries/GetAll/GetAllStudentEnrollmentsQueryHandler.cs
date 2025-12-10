@@ -1,4 +1,3 @@
-
 using Domain.Abstractions;
 using Domain.Common.Querying;
 using Domain.Entities.Modules;
@@ -10,6 +9,7 @@ using Domain.Entities.Students;
 using Domain.Extensions;
 using Domain.Specifications;
 using System.Linq.Expressions;
+using Domain.Entities.ModuleSubjects;
 
 namespace Application.UseCase.StudentEnrollments.Queries.GetAll;
 
@@ -24,10 +24,8 @@ public class GetAllStudentEnrollmentsQueryHandler : IRequestHandler<GetAllStuden
 
     public async Task<PaginatedList<StudentEnrollmentResponse>> Handle(GetAllStudentEnrollmentsQuery request, CancellationToken cancellationToken)
     {
-        var filters = request.Filters ?? new FilterParameters();
+        var filters = request.Filters ?? new StudentEnrollmentFilterParameters();
         Expression<Func<StudentEnrollment, bool>> predicate = se => true;
-
-        predicate = predicate.ApplyStateFilter(filters.State, se => se.IsDeleted);
 
         if (!string.IsNullOrWhiteSpace(filters.Search))
         {
@@ -61,10 +59,10 @@ public class GetAllStudentEnrollmentsQueryHandler : IRequestHandler<GetAllStuden
             predicate = predicate.And(se => se.ModuleId == moduleId);
         }
 
-        if (filters.SubjectId.HasValue)
+        if (filters.ModuleSubjectId.HasValue)
         {
-            var subjectId = new SubjectId(filters.SubjectId.Value);
-            predicate = predicate.And(se => se.SubjectId == subjectId);
+            var moduleSubjectId = new ModuleSubjectId(filters.ModuleSubjectId.Value);
+            predicate = predicate.And(se => se.ModuleSubjectId == moduleSubjectId);
         }
 
 
@@ -85,7 +83,7 @@ public class GetAllStudentEnrollmentsQueryHandler : IRequestHandler<GetAllStuden
             se.ProgramId.Value,
             se.PeriodId.Value,
             se.ModuleId.Value,
-            se.SubjectId == null ? null : se.SubjectId.Value,
+            se.ModuleSubjectId == null ? null : se.ModuleSubjectId.Value,
             se.EnrolledAt,
             se.IsDeleted,
             se.DeletedAt

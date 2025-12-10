@@ -16,9 +16,9 @@ public class SubjectSummariesController : BaseController
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters pagination, [FromQuery] FilterParameters? filters)
+    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters pagination, [FromQuery] SubjectSummaryFilterParameters? filters)
     {
-        var query = new GetAllSubjectSummariesQuery(pagination, filters ?? new FilterParameters());
+        var query = new GetAllSubjectSummariesQuery(pagination, filters ?? new SubjectSummaryFilterParameters());
         var result = await _mediator.Send(query);
         return Ok(result);
     }

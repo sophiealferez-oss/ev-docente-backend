@@ -54,7 +54,7 @@ export interface Subject {
 
 export interface Cut {
   id: string;
-  subjectId: string;
+  moduleSubjectId: string;
   cutNumber: number;
   isDeleted: boolean;
 }
@@ -221,7 +221,7 @@ export interface StudentEnrollment {
 export interface ProfessorSubject {
   id: string;
   professorId: string;
-  subjectId: string;
+  moduleSubjectId: string;
   isDeleted: boolean;
 }
 
@@ -352,6 +352,15 @@ export interface UpdateStudentRequest {
   document: string;
   phoneNumber: string;
   fullName?: string | null;
+}
+
+// Module Subject type
+export interface ModuleSubject {
+  id: string;
+  subjectId: string;
+  moduleId: string;
+  subjectNumber: number;
+  isDeleted: boolean;
 }
 
 // Summary types

@@ -12,6 +12,7 @@ using Domain.Entities.ShiftSchedules;
 using Domain.DomainErrors;
 using Domain.Abstractions;
 using ErrorOr;
+using Domain.Entities.ModuleSubjects;
 
 namespace Application.UseCase.EvaluationSessions.Commands.Create;
 
@@ -22,7 +23,7 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
     private readonly IProfessorSubjectRepository _professorSubjectRepository;
     private readonly IStudentRepository _studentRepository;
     private readonly ICutRepository _cutRepository;
-    private readonly ISubjectRepository _subjectRepository;
+    private readonly ISubjectRepository _subjectRepository; // Potentially remove or refactor this later
     private readonly IPeriodRepository _periodRepository;
     private readonly IShiftScheduleRepository _shiftScheduleRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -51,7 +52,6 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
 
     public async Task<ErrorOr<Guid>> Handle(CreateEvaluationSessionCommand request, CancellationToken cancellationToken)
     {
-        // Validar que la inscripción del estudiante existe y es válida
         var studentEnrollment = await _studentEnrollmentRepository.GetById(
             new StudentEnrollmentId(request.StudentEnrollmentId));
         
@@ -60,7 +60,6 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
             return Errors.EvaluationSession.StudentEnrollmentNotFound;
         }
 
-        // Validar que la asignación del profesor existe y es válida
         var professorSubject = await _professorSubjectRepository.GetById(
             new ProfessorSubjectId(request.ProfessorSubjectId));
         
@@ -70,31 +69,24 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
         }
 
         // Validar que la asignatura del profesor coincide con la asignatura de la inscripción del estudiante
-        if (studentEnrollment.SubjectId == null || 
-            studentEnrollment.SubjectId != professorSubject.SubjectId)
+        if (studentEnrollment.ModuleSubjectId == null || 
+            studentEnrollment.ModuleSubjectId != professorSubject.ModuleSubjectId)
         {
             return Errors.EvaluationSession.SubjectMismatch;
         }
 
-        // Validar que el corte existe
         var cut = await _cutRepository.GetById(new CutId(request.CutId));
         if (cut == null || cut.IsDeleted)
         {
             return Errors.Cut.NotFound;
         }
 
-        // if (!cut.IsActive)
-        // {
-        //     return Errors.Cut.NotActive;
-        // }
-
         // Validar que el corte pertenece a la misma asignatura
-        if (cut.SubjectId != professorSubject.SubjectId)
+        if (cut.ModuleSubjectId != professorSubject.ModuleSubjectId)
         {
             return Errors.EvaluationSession.SubjectMismatch;
         }
 
-        // Verificar si ya existe una sesión para este enrollment y corte
         var existingSession = await _evaluationSessionRepository.GetByStudentEnrollmentAndCut(
             studentEnrollment.Id,
             cut.Id,
@@ -102,16 +94,17 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
 
         if (existingSession != null)
         {
-            // Si la sesión ya existe, verificar si tiene horario programado y actualizarlo si es necesario
             var existingStudent = await _studentRepository.GetById(studentEnrollment.StudentId);
             if (existingStudent != null)
             {
-                var existingSubject = await _subjectRepository.GetById(professorSubject.SubjectId);
-                if (existingSubject != null)
+                // Access subject number via ModuleSubject and Subject navigation properties
+                // Assuming professorSubject is loaded with ModuleSubject (and its Subject)
+                // If not, we might need to load it explicitly or adjust repository fetches.
+                if (professorSubject.ModuleSubject?.Subject != null)
                 {
                     var shiftSchedule = await _shiftScheduleRepository.GetByShiftIdAndSubjectOrderAndCutId(
                         existingStudent.ShiftId,
-                        existingSubject.SubjectNumber,
+                        professorSubject.ModuleSubject.SubjectNumber, // Use new path
                         cut.Id);
 
                     if (shiftSchedule != null)
@@ -122,11 +115,9 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
                     }
                 }
             }
-            // Retornar el ID de la sesión existente en lugar de crear una duplicada
             return existingSession.Id.Value;
         }
 
-        // Crear la sesión de evaluación usando las relaciones prevalidadas
         var evaluationSessionResult = EvaluationSession.Create(
             new EvaluationSessionId(Guid.NewGuid()),
             studentEnrollment.Id,
@@ -136,7 +127,7 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
             studentEnrollment.ProgramId,
             studentEnrollment.PeriodId,
             studentEnrollment.ModuleId,
-            professorSubject.SubjectId,
+            professorSubject.ModuleSubjectId, // Changed to ModuleSubjectId
             professorSubject.ProfessorId
         );
 
@@ -147,18 +138,17 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
 
         var evaluationSession = evaluationSessionResult.Value;
 
-        // Buscar horario programado para este corte
-        // Si no existe, la sesión se crea sin programar y se programará cuando se cree el horario
         var student = await _studentRepository.GetById(studentEnrollment.StudentId);
         if (student != null)
         {
-            var subject = await _subjectRepository.GetById(professorSubject.SubjectId);
-
-            if (subject != null)
+            // Access subject number via ModuleSubject and Subject navigation properties
+            // Assuming professorSubject is loaded with ModuleSubject (and its Subject)
+            // If not, we might need to load it explicitly or adjust repository fetches.
+            if (professorSubject.ModuleSubject?.Subject != null)
             {
                 var shiftSchedule = await _shiftScheduleRepository.GetByShiftIdAndSubjectOrderAndCutId(
                     student.ShiftId,
-                    subject.SubjectNumber,
+                    professorSubject.ModuleSubject.SubjectNumber, // Use new path
                     cut.Id);
 
                 if (shiftSchedule != null)
@@ -166,8 +156,6 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
                     var evaluationWindow = shiftSchedule.CalculateEvaluationWindow();
                     evaluationSession.ScheduleEvaluation(evaluationWindow.StartUtc, evaluationWindow.EndUtc);
                 }
-                // Si no existe horario, la sesión se crea sin programar (ScheduledDateTime = null)
-                // Se programará automáticamente cuando se cree el horario para ese corte
             }
         }
 

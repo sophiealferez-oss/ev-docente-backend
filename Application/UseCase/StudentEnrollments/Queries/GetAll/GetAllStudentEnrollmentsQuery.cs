@@ -1,12 +1,23 @@
 
 using MediatR;
 using Domain.Common.Querying;
+using Domain.Entities.ModuleSubjects;
 
 namespace Application.UseCase.StudentEnrollments.Queries.GetAll;
 
 public record GetAllStudentEnrollmentsQuery(
     PaginationParameters Pagination,
-    FilterParameters? Filters = null) : IRequest<PaginatedList<StudentEnrollmentResponse>>;
+    StudentEnrollmentFilterParameters? Filters = null) : IRequest<PaginatedList<StudentEnrollmentResponse>>;
+
+public record StudentEnrollmentFilterParameters(
+    Guid? StudentId = null,
+    Guid? ProgramId = null,
+    Guid? PeriodId = null,
+    Guid? ModuleId = null,
+    Guid? ModuleSubjectId = null,
+    string? Search = null,
+    string? State = null
+);
 
 public record StudentEnrollmentResponse(
     Guid Id,
@@ -14,7 +25,7 @@ public record StudentEnrollmentResponse(
     Guid ProgramId,
     Guid PeriodId,
     Guid ModuleId,
-    Guid? SubjectId,
+    Guid? ModuleSubjectId,
     DateTime EnrolledAt,
     bool IsDeleted,
     DateTime? DeletedAt

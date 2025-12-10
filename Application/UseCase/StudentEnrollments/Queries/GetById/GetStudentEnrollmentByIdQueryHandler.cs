@@ -30,7 +30,7 @@ public class GetStudentEnrollmentByIdQueryHandler : IRequestHandler<GetStudentEn
             enrollment.ProgramId.Value,
             enrollment.PeriodId.Value,
             enrollment.ModuleId.Value,
-            enrollment.SubjectId?.Value,
+            enrollment.ModuleSubjectId?.Value,
             enrollment.EnrolledAt,
             enrollment.IsDeleted,
             enrollment.DeletedAt

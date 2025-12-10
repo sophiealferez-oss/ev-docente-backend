@@ -112,228 +112,6 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("base_questions", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2895"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7679),
-                            CutNumber = 1,
-                            IsDeleted = false,
-                            Order = 1,
-                            QuestionType = 0,
-                            Statement = "¿Cómo percibe el inicio de la clase en este módulo?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2896"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7683),
-                            CutNumber = 1,
-                            IsDeleted = false,
-                            Order = 2,
-                            QuestionType = 0,
-                            Statement = "¿El profesor explicó claramente la estructura y dinámica de la asignatura?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2897"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7685),
-                            CutNumber = 1,
-                            IsDeleted = false,
-                            Order = 3,
-                            QuestionType = 0,
-                            Statement = "En las primeras sesiones, ¿los temas se comprendieron con facilidad?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2898"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7686),
-                            CutNumber = 1,
-                            IsDeleted = false,
-                            Order = 4,
-                            QuestionType = 0,
-                            Statement = "¿El ambiente en clase se ha sentido respetuoso y agradable?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2899"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7688),
-                            CutNumber = 1,
-                            IsDeleted = false,
-                            Order = 5,
-                            QuestionType = 0,
-                            Statement = "¿El profesor ha estado disponible y atento para resolver tus dudas?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2900"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7690),
-                            CutNumber = 1,
-                            IsDeleted = false,
-                            Order = 6,
-                            QuestionType = 0,
-                            Statement = "¿Se sientes motivado(a) a continuar participando activamente en esta clase?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2901"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7691),
-                            CutNumber = 1,
-                            IsDeleted = false,
-                            Order = 7,
-                            QuestionType = 1,
-                            Statement = "Menciona algo que el profesor hizo bien al inicio y que debería mantener:"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2902"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7692),
-                            CutNumber = 2,
-                            IsDeleted = false,
-                            Order = 1,
-                            QuestionType = 0,
-                            Statement = "A medida que avanza el módulo, ¿las explicaciones del profesor siguen siendo claras?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2903"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7697),
-                            CutNumber = 2,
-                            IsDeleted = false,
-                            Order = 2,
-                            QuestionType = 0,
-                            Statement = "¿Las actividades o ejemplos utilizados han ayudado a comprender mejor los temas?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2904"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7700),
-                            CutNumber = 2,
-                            IsDeleted = false,
-                            Order = 3,
-                            QuestionType = 0,
-                            Statement = "¿La retroalimentación que recibe del profesor ha servido para mejorar su desempeño?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2905"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7701),
-                            CutNumber = 2,
-                            IsDeleted = false,
-                            Order = 4,
-                            QuestionType = 0,
-                            Statement = "¿El ritmo de la clase ha sido adecuado (ni demasiado rápido ni demasiado lento)?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2906"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7705),
-                            CutNumber = 2,
-                            IsDeleted = false,
-                            Order = 5,
-                            QuestionType = 0,
-                            Statement = "Cuando surgen dificultades, ¿el profesor brinda acompañamiento oportuno?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2907"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7706),
-                            CutNumber = 2,
-                            IsDeleted = false,
-                            Order = 6,
-                            QuestionType = 0,
-                            Statement = "¿Siente que está avanzando en su aprendizaje dentro de la asignatura?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2908"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7707),
-                            CutNumber = 2,
-                            IsDeleted = false,
-                            Order = 7,
-                            QuestionType = 1,
-                            Statement = "Una acción o cambio que podría mejorar aún más la clase sería:"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2909"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7708),
-                            CutNumber = 3,
-                            IsDeleted = false,
-                            Order = 1,
-                            QuestionType = 0,
-                            Statement = "¿Considera que aprende contenidos y habilidades relevantes en esta asignatura?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2910"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7709),
-                            CutNumber = 3,
-                            IsDeleted = false,
-                            Order = 2,
-                            QuestionType = 0,
-                            Statement = "¿El profesor logró integrar los temas para dar coherencia al cierre del módulo?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2911"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7765),
-                            CutNumber = 3,
-                            IsDeleted = false,
-                            Order = 3,
-                            QuestionType = 0,
-                            Statement = "¿La forma de evaluación fue coherente con los temas trabajados (sin sorpresas)?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2912"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7766),
-                            CutNumber = 3,
-                            IsDeleted = false,
-                            Order = 4,
-                            QuestionType = 0,
-                            Statement = "¿Lo aprendido te resulta útil para su vida académica, profesional o personal?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2913"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7768),
-                            CutNumber = 3,
-                            IsDeleted = false,
-                            Order = 5,
-                            QuestionType = 0,
-                            Statement = "¿El trato del profesor fue respetuoso y positivo durante todo el módulo?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2914"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7769),
-                            CutNumber = 3,
-                            IsDeleted = false,
-                            Order = 6,
-                            QuestionType = 0,
-                            Statement = "En general, ¿cómo califica su experiencia con este profesor durante el módulo?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2915"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7770),
-                            CutNumber = 3,
-                            IsDeleted = false,
-                            Order = 7,
-                            QuestionType = 0,
-                            Statement = "¿Le gustaría volver a tener clases con este profesor en el futuro?"
-                        },
-                        new
-                        {
-                            Id = new Guid("35fa6a23-bfa0-4923-bd58-d328cccb2916"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7772),
-                            CutNumber = 3,
-                            IsDeleted = false,
-                            Order = 8,
-                            QuestionType = 1,
-                            Statement = "Menciona algo que el profesor hizo muy bien y que debería mantener en sus clases:"
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.CustomQuestionAnswers.CustomQuestionAnswer", b =>
@@ -450,6 +228,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_module");
 
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_period");
@@ -461,10 +243,6 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("ProgramId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_program");
-
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
 
                     b.Property<string>("Summary")
                         .IsRequired()
@@ -485,17 +263,17 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ModuleId");
 
+                    b.HasIndex("ModuleSubjectId");
+
                     b.HasIndex("PeriodId");
 
                     b.HasIndex("ProfessorId");
 
                     b.HasIndex("ProgramId");
 
-                    b.HasIndex("SubjectId");
-
-                    b.HasIndex("CutId", "ProfessorId", "SubjectId", "ModuleId", "ProgramId", "PeriodId")
+                    b.HasIndex("CutId", "ProfessorId", "ModuleSubjectId", "ModuleId", "ProgramId", "PeriodId")
                         .IsUnique()
-                        .HasDatabaseName("IX_CutSummary_Cut_Professor_Subject_Module_Program_Period");
+                        .HasDatabaseName("IX_CutSummary_Cut_Professor_ModuleSubject_Module_Program_Period");
 
                     b.ToTable("cut_summaries", (string)null);
                 });
@@ -542,13 +320,13 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_deleted");
 
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
-
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -556,44 +334,10 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SubjectId", "CutNumber")
+                    b.HasIndex("ModuleSubjectId", "CutNumber")
                         .IsUnique();
 
                     b.ToTable("cuts", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("7fe48dcd-f5f3-4139-867e-c22d4e3c5e47"),
-                            ActivatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            ActiveFrom = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            CutNumber = 1,
-                            DurationInDays = 7,
-                            IsDeleted = false,
-                            Status = "ACTIVE",
-                            SubjectId = new Guid("e9f7175d-31c4-4f44-ba41-051971eb188e")
-                        },
-                        new
-                        {
-                            Id = new Guid("9488139b-fc7f-4d7c-8071-8c463c1dcfed"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            CutNumber = 2,
-                            DurationInDays = 7,
-                            IsDeleted = false,
-                            Status = "PENDING",
-                            SubjectId = new Guid("e9f7175d-31c4-4f44-ba41-051971eb188e")
-                        },
-                        new
-                        {
-                            Id = new Guid("ee9fbfbb-ffea-4fe0-9b12-6853803940fd"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            CutNumber = 3,
-                            DurationInDays = 7,
-                            IsDeleted = false,
-                            Status = "PENDING",
-                            SubjectId = new Guid("e9f7175d-31c4-4f44-ba41-051971eb188e")
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.EvaluationSessions.EvaluationSession", b =>
@@ -618,6 +362,10 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_module");
+
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
 
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid")
@@ -662,10 +410,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_student");
 
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
-
                     b.Property<string>("Summary")
                         .HasMaxLength(800)
                         .HasColumnType("character varying(800)")
@@ -683,6 +427,8 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ModuleId");
 
+                    b.HasIndex("ModuleSubjectId");
+
                     b.HasIndex("PeriodId");
 
                     b.HasIndex("ProfessorId");
@@ -696,46 +442,56 @@ namespace Infrastructure.Migrations
                     b.HasIndex("StudentId")
                         .HasDatabaseName("IX_EvalSession_StudentId");
 
-                    b.HasIndex("SubjectId");
-
-                    b.HasIndex("StudentId", "SubjectId", "CutId", "ProfessorId")
-                        .HasDatabaseName("IX_EvalSession_Student_Subject_Cut_Prof");
+                    b.HasIndex("StudentId", "ModuleSubjectId", "CutId", "ProfessorId")
+                        .HasDatabaseName("IX_EvalSession_Student_ModuleSubject_Cut_Prof");
 
                     b.ToTable("evaluation_sessions", (string)null);
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("f7197e2c-5c00-4fb8-bafa-6e9fa39ef397"),
-                            CutId = new Guid("7fe48dcd-f5f3-4139-867e-c22d4e3c5e47"),
-                            IsDeleted = false,
-                            ModuleId = new Guid("5885367f-ca3f-41e3-b5d5-38551bef1a54"),
-                            PeriodId = new Guid("3df6d4f7-2d59-4051-9de8-8c4cdc7d3f49"),
-                            ProfessorId = new Guid("5d3a7bbb-1063-4caf-ae30-0430155427e2"),
-                            ProfessorSubjectId = new Guid("5087d54f-2574-4a75-b264-4cf32b2d4e08"),
-                            ProgramId = new Guid("0f48b35f-5404-4a5e-a08e-f72c19bf469b"),
-                            RegisteredAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            Status = "SCHEDULED",
-                            StudentEnrollmentId = new Guid("6a02eadb-4429-4187-b874-8f2e72e81587"),
-                            StudentId = new Guid("01714f78-b877-4bea-937c-3a9d46f42744"),
-                            SubjectId = new Guid("e9f7175d-31c4-4f44-ba41-051971eb188e")
-                        },
-                        new
-                        {
-                            Id = new Guid("e0324c03-3e3b-4697-8149-3a986cc96e2f"),
-                            CutId = new Guid("7fe48dcd-f5f3-4139-867e-c22d4e3c5e47"),
-                            IsDeleted = false,
-                            ModuleId = new Guid("5885367f-ca3f-41e3-b5d5-38551bef1a54"),
-                            PeriodId = new Guid("3df6d4f7-2d59-4051-9de8-8c4cdc7d3f49"),
-                            ProfessorId = new Guid("33410030-6e36-46a6-9799-4d89df40602c"),
-                            ProfessorSubjectId = new Guid("af0679f3-7bc2-47e6-aa55-57524fd4c8ec"),
-                            ProgramId = new Guid("0f48b35f-5404-4a5e-a08e-f72c19bf469b"),
-                            RegisteredAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            Status = "SCHEDULED",
-                            StudentEnrollmentId = new Guid("8c99d2f5-2973-4a6a-85ce-d4a5fb7b7d14"),
-                            StudentId = new Guid("ba724fa7-f516-4075-b38a-8bcb75e82999"),
-                            SubjectId = new Guid("1f2faea8-5c7c-4c3b-a413-5f65648093b5")
-                        });
+            modelBuilder.Entity("Domain.Entities.ModuleSubjects.ModuleSubject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid>("ModuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_subject");
+
+                    b.Property<int>("SubjectNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("subject_number");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("ModuleId", "SubjectNumber")
+                        .IsUnique();
+
+                    b.ToTable("module_subjects", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Modules.Module", b =>
@@ -776,24 +532,6 @@ namespace Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("modules", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("5885367f-ca3f-41e3-b5d5-38551bef1a54"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            ModuleNumber = 1,
-                            PeriodId = new Guid("3df6d4f7-2d59-4051-9de8-8c4cdc7d3f49")
-                        },
-                        new
-                        {
-                            Id = new Guid("b06c34bd-1fd5-4b7f-b5d4-0ed6f79f0975"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            ModuleNumber = 2,
-                            PeriodId = new Guid("3df6d4f7-2d59-4051-9de8-8c4cdc7d3f49")
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.OpenAI.AiUsageLog", b =>
@@ -893,24 +631,29 @@ namespace Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("periods", (string)null);
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("3df6d4f7-2d59-4051-9de8-8c4cdc7d3f49"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            PeriodNumber = 1,
-                            ProgramId = new Guid("0f48b35f-5404-4a5e-a08e-f72c19bf469b")
-                        },
-                        new
-                        {
-                            Id = new Guid("d09cd895-5902-4c9d-a56a-163902892a28"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            PeriodNumber = 2,
-                            ProgramId = new Guid("0f48b35f-5404-4a5e-a08e-f72c19bf469b")
-                        });
+            modelBuilder.Entity("Domain.Entities.ProfessorShift", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_professor_shift");
+
+                    b.Property<Guid>("ProfessorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_professor");
+
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_shift");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfessorId");
+
+                    b.HasIndex("ShiftId");
+
+                    b.ToTable("professor_shifts", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.ProfessorSubjects.ProfessorSubject", b =>
@@ -932,41 +675,28 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_deleted");
 
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<Guid>("ProfessorId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_professor");
 
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ModuleSubjectId");
+
                     b.HasIndex("SubjectId");
 
-                    b.HasIndex("ProfessorId", "SubjectId")
+                    b.HasIndex("ProfessorId", "ModuleSubjectId")
                         .IsUnique()
-                        .HasDatabaseName("IX_ProfSubject_Professor_Subject");
+                        .HasDatabaseName("IX_ProfSubject_Professor_ModuleSubject");
 
                     b.ToTable("professors_subjects", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("5087d54f-2574-4a75-b264-4cf32b2d4e08"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7365),
-                            IsDeleted = false,
-                            ProfessorId = new Guid("5d3a7bbb-1063-4caf-ae30-0430155427e2"),
-                            SubjectId = new Guid("e9f7175d-31c4-4f44-ba41-051971eb188e")
-                        },
-                        new
-                        {
-                            Id = new Guid("af0679f3-7bc2-47e6-aa55-57524fd4c8ec"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7397),
-                            IsDeleted = false,
-                            ProfessorId = new Guid("33410030-6e36-46a6-9799-4d89df40602c"),
-                            SubjectId = new Guid("1f2faea8-5c7c-4c3b-a413-5f65648093b5")
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Professors.Professor", b =>
@@ -999,10 +729,6 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_deleted");
 
-                    b.Property<Guid?>("ShiftId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_shift");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1013,29 +739,7 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("\"is_deleted\" = false");
 
-                    b.HasIndex("ShiftId");
-
                     b.ToTable("professors", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("5d3a7bbb-1063-4caf-ae30-0430155427e2"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7315),
-                            Document = "57117410",
-                            FullName = "Claudia Delagarza",
-                            IsDeleted = false,
-                            ShiftId = new Guid("f8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e")
-                        },
-                        new
-                        {
-                            Id = new Guid("33410030-6e36-46a6-9799-4d89df40602c"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7332),
-                            Document = "98396467",
-                            FullName = "Rubén Amador",
-                            IsDeleted = false,
-                            ShiftId = new Guid("f8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f")
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.ProgramTypes.ProgramType", b =>
@@ -1073,29 +777,6 @@ namespace Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("program_types", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            Code = "TÉCNICOS LABORALES",
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false
-                        },
-                        new
-                        {
-                            Id = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            Code = "PREGRADOS",
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false
-                        },
-                        new
-                        {
-                            Id = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e40"),
-                            Code = "POSTGRADOS",
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Programs.Program", b =>
@@ -1140,260 +821,6 @@ namespace Infrastructure.Migrations
                     b.HasIndex("ProgramTypeId");
 
                     b.ToTable("programs", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("0f48b35f-5404-4a5e-a08e-f72c19bf469b"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Animación 2D y 3D",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("b0f5d4ab-2089-44be-8927-d048d7211bda"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Auxiliar Administrativo",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("cc9b0bfe-4c41-456d-99a6-8f5d8801a4f8"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Auxiliar Contable y Financiero",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("201206be-aa79-486c-be20-321394c78ac3"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Auxiliar de Diseño Gráfico",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("53e94384-bb5d-449f-9134-cc4eceb875bb"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Auxiliar en Clínica Veterinaria",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("d5696883-d882-40a9-9f37-2ea7846edac9"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Auxiliar en Enfermería",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("11c44f30-95cf-4a6c-b379-9742ed24234b"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Auxiliar en Talento Humano",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("16a9a30e-25a3-4fd1-b8b1-395bd0635a6a"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Cocina Nacional e Internacional",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("a3da3ef7-6ac2-4ff5-bfb8-7202988e4165"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Diseño, Confección y Mercadeo de Moda",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("34d5350d-9c07-421f-90e3-082ae5f385fe"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Inglés y Francés",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("eb759e64-d134-43eb-b0a8-496a7e806a1e"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Investigadores Criminalísticos y Judiciales",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("395a0e9d-2849-4e8f-b970-9904efe02b00"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Operaciones de Software y Redes de Cómputo",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("95c5920a-9af2-4037-9c39-d8a8e0137ac8"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Productos Interactivos Digitales (Videojuegos)",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("dfa4974a-dfe8-4582-8570-033266d0edce"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Seguridad Ocupacional",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            TotalPeriods = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("274bdde4-ee5c-4218-ba05-800b69a3c06b"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Administración de Empresas",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("da47a4c8-e08e-45f1-9a24-35ac93f096f8"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Arquitectura",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("401fedc7-6d8c-43c4-83eb-0c6e195cb0c0"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Contaduría Pública",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("8d4a55c9-b952-41f6-8fd6-8462eedb7ccf"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Ingeniería de Sistemas",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("8ba37073-cf24-4470-80a5-d052fc0cfabd"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Ingeniería de Software",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("7b133a3d-5d31-4aea-89f8-7af1215abbcb"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Ingeniería Industrial",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("4ec56734-2694-4667-9fbe-59d054ced411"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Psicología",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("9572286b-d7bc-4089-b847-6c77592b1532"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Derecho",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("c4c7d834-6476-4980-b1e3-e19af10b7609"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Medicina Veterinaria y Zootecnia",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            TotalPeriods = 10
-                        },
-                        new
-                        {
-                            Id = new Guid("b125b54d-1e46-4ce4-948b-3af43edbf758"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Derecho Administrativo y Contractual",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e40"),
-                            TotalPeriods = 4
-                        },
-                        new
-                        {
-                            Id = new Guid("34808bde-a695-4d82-b9a3-c27afb4e5102"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Derecho Penal y Criminalística",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e40"),
-                            TotalPeriods = 4
-                        },
-                        new
-                        {
-                            Id = new Guid("80a7075d-012a-4542-b4b5-d52edd62894e"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Gerencia de Empresas",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e40"),
-                            TotalPeriods = 4
-                        },
-                        new
-                        {
-                            Id = new Guid("bb89a0ce-5b5e-4c39-be05-afb32c1401f2"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Gerencia en Talento Humano",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e40"),
-                            TotalPeriods = 4
-                        },
-                        new
-                        {
-                            Id = new Guid("cac98423-ee46-4d2a-a3c1-98e837ddd414"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Gerencia Financiera",
-                            ProgramTypeId = new Guid("a8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e40"),
-                            TotalPeriods = 4
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.ShiftSchedules.ShiftSchedule", b =>
@@ -1503,29 +930,6 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("shifts", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("f8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Diurna"
-                        },
-                        new
-                        {
-                            Id = new Guid("f8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Nocturna"
-                        },
-                        new
-                        {
-                            Id = new Guid("f8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e40"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            Name = "Fines de semana"
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.StudentEnrollments.StudentEnrollment", b =>
@@ -1548,6 +952,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_module");
 
+                    b.Property<Guid?>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_period");
@@ -1560,48 +968,20 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_student");
 
-                    b.Property<Guid?>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
-
                     b.HasKey("Id");
 
                     b.HasIndex("ModuleId");
+
+                    b.HasIndex("ModuleSubjectId");
 
                     b.HasIndex("PeriodId");
 
                     b.HasIndex("ProgramId");
 
-                    b.HasIndex("SubjectId");
-
                     b.HasIndex("StudentId", "ProgramId", "PeriodId")
                         .HasDatabaseName("IX_StudentEnroll_Student_Program_Period");
 
                     b.ToTable("student_enrollments", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("6a02eadb-4429-4187-b874-8f2e72e81587"),
-                            EnrolledAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            ModuleId = new Guid("5885367f-ca3f-41e3-b5d5-38551bef1a54"),
-                            PeriodId = new Guid("3df6d4f7-2d59-4051-9de8-8c4cdc7d3f49"),
-                            ProgramId = new Guid("0f48b35f-5404-4a5e-a08e-f72c19bf469b"),
-                            StudentId = new Guid("01714f78-b877-4bea-937c-3a9d46f42744"),
-                            SubjectId = new Guid("e9f7175d-31c4-4f44-ba41-051971eb188e")
-                        },
-                        new
-                        {
-                            Id = new Guid("8c99d2f5-2973-4a6a-85ce-d4a5fb7b7d14"),
-                            EnrolledAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            ModuleId = new Guid("5885367f-ca3f-41e3-b5d5-38551bef1a54"),
-                            PeriodId = new Guid("3df6d4f7-2d59-4051-9de8-8c4cdc7d3f49"),
-                            ProgramId = new Guid("0f48b35f-5404-4a5e-a08e-f72c19bf469b"),
-                            StudentId = new Guid("ba724fa7-f516-4075-b38a-8bcb75e82999"),
-                            SubjectId = new Guid("1f2faea8-5c7c-4c3b-a413-5f65648093b5")
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Students.Student", b =>
@@ -1657,28 +1037,6 @@ namespace Infrastructure.Migrations
                     b.HasIndex("ShiftId");
 
                     b.ToTable("students", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("01714f78-b877-4bea-937c-3a9d46f42744"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7511),
-                            Document = "868719117",
-                            FullName = "Rocío Correa",
-                            IsDeleted = false,
-                            PhoneNumber = "951104556",
-                            ShiftId = new Guid("f8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3e")
-                        },
-                        new
-                        {
-                            Id = new Guid("ba724fa7-f516-4075-b38a-8bcb75e82999"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(7549),
-                            Document = "453226227",
-                            FullName = "Alejandro Nevárez",
-                            IsDeleted = false,
-                            PhoneNumber = "906-414-579",
-                            ShiftId = new Guid("f8a8b8e0-8c6d-4b9a-8c1a-9b4e9f3e3e3f")
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.SubjectSummaries.SubjectSummary", b =>
@@ -1713,6 +1071,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_module");
 
+                    b.Property<Guid>("ModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_module_subject");
+
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_period");
@@ -1724,10 +1086,6 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("ProgramId")
                         .HasColumnType("uuid")
                         .HasColumnName("id_program");
-
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_subject");
 
                     b.Property<int>("TotalTokens")
                         .ValueGeneratedOnAdd()
@@ -1751,9 +1109,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ProgramId");
 
-                    b.HasIndex("SubjectId", "ProfessorId", "ModuleId", "ProgramId", "PeriodId")
+                    b.HasIndex("ModuleSubjectId", "ProfessorId", "ModuleId", "ProgramId", "PeriodId")
                         .IsUnique()
-                        .HasDatabaseName("IX_SubjectSummary_Subject_Professor_Module_Program_Period");
+                        .HasDatabaseName("IX_SubjectSummary_ModuleSubject_Professor_Module_Program_Period");
 
                     b.ToTable("subject_summaries", (string)null);
                 });
@@ -1786,40 +1144,15 @@ namespace Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
-                    b.Property<int>("SubjectNumber")
-                        .HasColumnType("integer")
-                        .HasColumnName("subject_number");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ModuleId", "SubjectNumber")
-                        .IsUnique();
+                    b.HasIndex("ModuleId");
 
                     b.ToTable("subjects", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("e9f7175d-31c4-4f44-ba41-051971eb188e"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            ModuleId = new Guid("5885367f-ca3f-41e3-b5d5-38551bef1a54"),
-                            Name = "Matemáticas",
-                            SubjectNumber = 1
-                        },
-                        new
-                        {
-                            Id = new Guid("1f2faea8-5c7c-4c3b-a413-5f65648093b5"),
-                            CreatedAt = new DateTime(2025, 12, 1, 20, 1, 51, 468, DateTimeKind.Utc).AddTicks(6629),
-                            IsDeleted = false,
-                            ModuleId = new Guid("5885367f-ca3f-41e3-b5d5-38551bef1a54"),
-                            Name = "Español",
-                            SubjectNumber = 2
-                        });
                 });
 
             modelBuilder.Entity("cut_summary_evaluation_sessions", b =>
@@ -1911,6 +1244,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domain.Entities.Periods.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
@@ -1929,34 +1268,28 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Cut");
 
                     b.Navigation("Module");
+
+                    b.Navigation("ModuleSubject");
 
                     b.Navigation("Period");
 
                     b.Navigation("Professor");
 
                     b.Navigation("Program");
-
-                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Domain.Entities.Cuts.Cut", b =>
                 {
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany("Cuts")
-                        .HasForeignKey("SubjectId")
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Subject");
+                    b.Navigation("ModuleSubject");
                 });
 
             modelBuilder.Entity("Domain.Entities.EvaluationSessions.EvaluationSession", b =>
@@ -1970,6 +1303,12 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.Modules.Module", "Module")
                         .WithMany()
                         .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -2009,15 +1348,11 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Cut");
 
                     b.Navigation("Module");
+
+                    b.Navigation("ModuleSubject");
 
                     b.Navigation("Period");
 
@@ -2030,6 +1365,23 @@ namespace Infrastructure.Migrations
                     b.Navigation("Student");
 
                     b.Navigation("StudentEnrollment");
+                });
+
+            modelBuilder.Entity("Domain.Entities.ModuleSubjects.ModuleSubject", b =>
+                {
+                    b.HasOne("Domain.Entities.Modules.Module", "Module")
+                        .WithMany()
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Module");
 
                     b.Navigation("Subject");
                 });
@@ -2073,33 +1425,46 @@ namespace Infrastructure.Migrations
                     b.Navigation("Program");
                 });
 
+            modelBuilder.Entity("Domain.Entities.ProfessorShift", b =>
+                {
+                    b.HasOne("Domain.Entities.Professors.Professor", "Professor")
+                        .WithMany("ProfessorShifts")
+                        .HasForeignKey("ProfessorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Shifts.Shift", "Shift")
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Professor");
+
+                    b.Navigation("Shift");
+                });
+
             modelBuilder.Entity("Domain.Entities.ProfessorSubjects.ProfessorSubject", b =>
                 {
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domain.Entities.Professors.Professor", "Professor")
                         .WithMany("ProfessorSubjects")
                         .HasForeignKey("ProfessorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
+                    b.HasOne("Domain.Entities.Subjects.Subject", null)
                         .WithMany("ProfessorSubjects")
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasForeignKey("SubjectId");
+
+                    b.Navigation("ModuleSubject");
 
                     b.Navigation("Professor");
-
-                    b.Navigation("Subject");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Professors.Professor", b =>
-                {
-                    b.HasOne("Domain.Entities.Shifts.Shift", "Shift")
-                        .WithMany()
-                        .HasForeignKey("ShiftId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Shift");
                 });
 
             modelBuilder.Entity("Domain.Entities.Programs.Program", b =>
@@ -2140,6 +1505,11 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.Periods.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
@@ -2158,20 +1528,15 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.Navigation("Module");
+
+                    b.Navigation("ModuleSubject");
 
                     b.Navigation("Period");
 
                     b.Navigation("Program");
 
                     b.Navigation("Student");
-
-                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Domain.Entities.Students.Student", b =>
@@ -2208,6 +1573,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.ModuleSubjects.ModuleSubject", "ModuleSubject")
+                        .WithMany()
+                        .HasForeignKey("ModuleSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domain.Entities.Periods.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
@@ -2226,12 +1597,6 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Subjects.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("CutSummary1");
 
                     b.Navigation("CutSummary2");
@@ -2240,13 +1605,13 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("Module");
 
+                    b.Navigation("ModuleSubject");
+
                     b.Navigation("Period");
 
                     b.Navigation("Professor");
 
                     b.Navigation("Program");
-
-                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Domain.Entities.Subjects.Subject", b =>
@@ -2296,6 +1661,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Professors.Professor", b =>
                 {
+                    b.Navigation("ProfessorShifts");
+
                     b.Navigation("ProfessorSubjects");
                 });
 
@@ -2306,8 +1673,6 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Subjects.Subject", b =>
                 {
-                    b.Navigation("Cuts");
-
                     b.Navigation("ProfessorSubjects");
                 });
 #pragma warning restore 612, 618

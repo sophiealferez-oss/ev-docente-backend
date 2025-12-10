@@ -4,6 +4,7 @@ using System.Net;
 using Polly;
 using Polly.Extensions.Http;
 using Npgsql;
+using Domain.Entities.Professors;
 
 namespace Infrastructure;
 
@@ -125,6 +126,7 @@ public static class DependencyInjection
         services.AddScoped<IProfessorRepository, ProfessorRepository>();
         services.AddScoped<IStudentRepository, StudentRepository>();
         services.AddScoped<IProfessorSubjectRepository, ProfessorSubjectRepository>();
+        services.AddScoped<IModuleSubjectRepository, ModuleSubjectRepository>();
         services.AddScoped<ICutRepository, CutRepository>();
         services.AddScoped<IBaseQuestionRepository, BaseQuestionRepository>();
         services.AddScoped<IStudentEnrollmentRepository, StudentEnrollmentRepository>();
@@ -136,6 +138,7 @@ public static class DependencyInjection
         services.AddScoped<IShiftScheduleRepository, ShiftScheduleRepository>();
         services.AddScoped<ICutSummaryRepository, CutSummaryRepository>();
         services.AddScoped<ISubjectSummaryRepository, SubjectSummaryRepository>();
+        services.AddScoped<IProfessorShiftRepository, ProfessorShiftRepository>();
 
         return services;
     }

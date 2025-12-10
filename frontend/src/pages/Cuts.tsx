@@ -1,11 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '../services/api';
-import type { Cut, Subject, CreateCutRequest } from '../types';
+import type { Cut, Subject, ModuleSubject } from '../types';
 import { useDebounce } from '../hooks/useDebounce';
+
+interface CreateCutFormData {
+  subjectId: string;
+  cutNumber: number;
+}
 
 export default function Cuts() {
   const [cuts, setCuts] = useState<Cut[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [moduleSubjects, setModuleSubjects] = useState<ModuleSubject[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -22,7 +28,7 @@ export default function Cuts() {
   const debouncedSearch = useDebounce(filters.search, 400);
   const [refreshKey, setRefreshKey] = useState(0);
   const triggerRefresh = () => setRefreshKey((prev) => prev + 1);
-  const [formData, setFormData] = useState<CreateCutRequest>({
+  const [formData, setFormData] = useState<CreateCutFormData>({
     subjectId: '',
     cutNumber: 1,
   });
@@ -36,12 +42,14 @@ export default function Cuts() {
         State: filters.state || 'active',
         SubjectId: filters.subjectId || undefined,
       };
-      const [cutsResponse, subjectsResponse] = await Promise.all([
+      const [cutsResponse, subjectsResponse, moduleSubjectsResponse] = await Promise.all([
         apiClient.getCuts(1, 1000, queryFilters),
         apiClient.getSubjects(),
+        apiClient.getModuleSubjects(1, 1000),
       ]);
       setCuts(cutsResponse.items || []);
       setSubjects(subjectsResponse.items || []);
+      setModuleSubjects(moduleSubjectsResponse.items || []);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al cargar datos';
       console.error('Error loading data:', err);
@@ -58,10 +66,34 @@ export default function Cuts() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      // Buscar el moduleSubjectId correspondiente al subjectId seleccionado
+      const selectedModuleSubject = moduleSubjects.find(ms => ms.subjectId === formData.subjectId);
+
+      if (!selectedModuleSubject) {
+        alert('No se encontró la relación módulo-materia para la materia seleccionada');
+        return;
+      }
+
+      // Crear los datos con moduleSubjectId en lugar de subjectId
+      const cutData = {
+        moduleSubjectId: selectedModuleSubject.id,
+        cutNumber: formData.cutNumber
+      };
+
       if (editingId) {
-        await apiClient.updateCut(editingId, { id: editingId, ...formData });
+        // Para editar, necesitamos encontrar el corte actual para obtener su moduleSubjectId
+        const currentCut = cuts.find(c => c.id === editingId);
+        if (!currentCut) {
+          alert('No se encontró el corte a editar');
+          return;
+        }
+        await apiClient.updateCut(editingId, {
+          id: editingId,
+          moduleSubjectId: cutData.moduleSubjectId,
+          cutNumber: cutData.cutNumber
+        });
       } else {
-        await apiClient.createCut(formData);
+        await apiClient.createCut(cutData);
       }
       resetForm();
       triggerRefresh();
@@ -71,7 +103,14 @@ export default function Cuts() {
   };
 
   const handleEdit = (cut: Cut) => {
-    setFormData({ subjectId: cut.subjectId, cutNumber: cut.cutNumber });
+    // Buscar el moduleSubject correspondiente al moduleSubjectId del corte
+    const moduleSubject = moduleSubjects.find(ms => ms.id === cut.moduleSubjectId);
+    if (moduleSubject) {
+      setFormData({ subjectId: moduleSubject.subjectId, cutNumber: cut.cutNumber });
+    } else {
+      // Si no se encuentra el moduleSubject, usar un valor predeterminado
+      setFormData({ subjectId: '', cutNumber: cut.cutNumber });
+    }
     setEditingId(cut.id);
     setShowForm(true);
   };
@@ -109,9 +148,18 @@ export default function Cuts() {
     );
   }
 
-  const getSubjectName = (subjectId: string) => {
-    const subject = subjects.find(s => s.id === subjectId);
-    return subject?.name || 'N/A';
+  const getSubjectName = (moduleSubjectId: string) => {
+    const moduleSubject = moduleSubjects.find(ms => ms.id === moduleSubjectId);
+    if (moduleSubject) {
+      // Find the subject that corresponds to this moduleSubject
+      const subject = subjects.find(s => s.id === moduleSubject.subjectId);
+      if (subject && subject.name && subject.name.trim() !== '') {
+        return subject.name;
+      } else {
+        return `Materia ${moduleSubject.subjectNumber || 'N/A'}`;
+      }
+    }
+    return 'N/A';
   };
 
   return (
@@ -259,7 +307,7 @@ export default function Cuts() {
             ) : (
               cuts.map((cut) => (
                 <tr key={cut.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getSubjectName(cut.subjectId)}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{getSubjectName(cut.moduleSubjectId)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Corte {cut.cutNumber}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     <div className="flex space-x-2">

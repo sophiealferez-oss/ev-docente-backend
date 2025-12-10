@@ -9,6 +9,6 @@ public record GetAllProfessorSubjectsQuery(
 public record ProfessorSubjectResponse(
     Guid Id,
     Guid ProfessorId,
-    Guid SubjectId,
+    Guid ModuleSubjectId,
     bool IsDeleted
 );

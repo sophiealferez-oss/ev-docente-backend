@@ -29,6 +29,12 @@ public class PhoneNumber : ValueObject
             return Errors.Student.PhoneNumberMustContainOnlyNumbers;
         }
 
+        // Validar que el número de teléfono comience con "3" (operador móvil colombiano)
+        if (!value.StartsWith("3"))
+        {
+            return Errors.Student.PhoneNumberInvalidFormat;
+        }
+
         return new PhoneNumber(value);
     }
 

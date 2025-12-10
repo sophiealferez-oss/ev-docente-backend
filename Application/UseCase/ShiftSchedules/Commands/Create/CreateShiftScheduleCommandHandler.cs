@@ -8,6 +8,16 @@ using Domain.Entities.Shifts;
 using Domain.Entities.StudentEnrollments;
 using ErrorOr;
 using MediatR;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Domain.Entities.ModuleSubjects;
+using Domain.Entities.Students;
+using Domain.Entities.Programs;
+using Domain.Entities.Periods;
+using Domain.Entities.Modules;
+using Domain.Entities.Professors;
 
 namespace Application.UseCase.ShiftSchedules.Commands.Create;
 
@@ -47,7 +57,6 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
             return Errors.Shift.NotFound;
         }
 
-        // Obtener el corte vigente o el especificado manualmente
         Cut? cut = null;
         if (request.CutId.HasValue)
         {
@@ -63,12 +72,6 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
             return Errors.Cut.NotFound;
         }
 
-        // if (!cut.IsActive)
-        // {
-        //     return Errors.Cut.NotActive;
-        // }
-
-        // Validar que el tiempo de inicio sea anterior al tiempo de fin
         var classStartUtc = BogotaTimeZoneHelper.ConvertLocalToUtc(request.ClassStartTime);
         var classEndUtc = BogotaTimeZoneHelper.ConvertLocalToUtc(request.ClassEndTime);
 
@@ -77,7 +80,6 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
             return Errors.ShiftSchedule.InvalidTimeRange;
         }
 
-        // Verificar si ya existe un horario para este orden de materia en este turno
         var existingSchedule = await _shiftScheduleRepository.GetByShiftIdAndSubjectOrder(
             new ShiftId(request.ShiftId),
             request.SubjectOrder,
@@ -88,7 +90,6 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
             return Errors.ShiftSchedule.AlreadyExists;
         }
 
-        // Verificar si existe un horario idéntico (mismo tiempo) en diferente orden
         var duplicateTimeSchedule = await _shiftScheduleRepository.GetDuplicateTimeSchedule(
             new ShiftId(request.ShiftId),
             request.ScheduledDate,
@@ -100,7 +101,6 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
             return Errors.ShiftSchedule.DuplicateTimeSchedule;
         }
 
-        // Verificar si hay horarios que se solapan
         var overlappingSchedules = await _shiftScheduleRepository.GetOverlappingSchedules(
             new ShiftId(request.ShiftId),
             request.ScheduledDate,
@@ -141,9 +141,6 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
         }
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var createdUtc = DateTime.SpecifyKind(shiftSchedule.CreatedAt, DateTimeKind.Utc);
-        Console.WriteLine($"Horario creado para la hora {createdUtc:HH:mm} del día {createdUtc:dd} del mes {createdUtc:MM} del año {createdUtc:yyyy}");
-
         return shiftSchedule.Id.Value;
     }
 
@@ -153,19 +150,18 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
         CancellationToken cancellationToken)
     {
         var enrollments = await _studentEnrollmentRepository.GetActiveBySubjectAndShift(
-            cut.SubjectId,
+            cut.ModuleSubjectId,
             shiftSchedule.ShiftId,
             cancellationToken);
 
         if (enrollments.Count == 0)
         {
-            // Aún así, buscar sesiones sin programar del mismo corte que puedan pertenecer a esta jornada
             await ProgramUnscheduleSessionsForCut(shiftSchedule, cut, null, cancellationToken);
             return new List<EvaluationSession>();
         }
 
-        var professorSubject = await _professorSubjectRepository.GetActiveBySubjectId(
-            cut.SubjectId,
+        var professorSubject = await _professorSubjectRepository.GetActiveByModuleSubjectId(
+            cut.ModuleSubjectId,
             cancellationToken);
 
         if (professorSubject is null)
@@ -186,14 +182,12 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
 
             if (existingSession is not null)
             {
-                // Si la sesión existe pero no está programada, programarla
                 if (existingSession.ScheduledDateTime == null)
                 {
                     existingSession.ScheduleEvaluation(evaluationWindow.StartUtc, evaluationWindow.EndUtc);
                 }
                 else
                 {
-                    // Si ya está programada, actualizar con el nuevo horario
                     existingSession.ScheduleEvaluation(evaluationWindow.StartUtc, evaluationWindow.EndUtc);
                 }
                 continue;
@@ -208,7 +202,7 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
                 enrollment.ProgramId,
                 enrollment.PeriodId,
                 enrollment.ModuleId,
-                professorSubject.SubjectId,
+                professorSubject.ModuleSubjectId,
                 professorSubject.ProfessorId);
 
             if (sessionResult.IsError)
@@ -221,7 +215,6 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
             newSessions.Add(session);
         }
 
-        // Buscar y programar sesiones sin programar del mismo corte que pertenezcan a estudiantes de esta jornada
         await ProgramUnscheduleSessionsForCut(shiftSchedule, cut, enrollmentIds, cancellationToken);
 
         return newSessions;
@@ -233,36 +226,27 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
         HashSet<StudentEnrollmentId>? enrollmentIds = null,
         CancellationToken cancellationToken = default)
     {
-        // Buscar todas las sesiones del corte (ya incluyen StudentEnrollment.Student)
         var allSessions = await _evaluationSessionRepository.GetByCutId(cut.Id, cancellationToken);
-        
         var evaluationWindow = shiftSchedule.CalculateEvaluationWindow();
 
         foreach (var session in allSessions)
         {
-            // Si la sesión ya está programada, saltarla
             if (session.ScheduledDateTime != null)
             {
                 continue;
             }
 
-            // Si se proporcionaron enrollmentIds, verificar que la sesión pertenezca a uno de ellos
             if (enrollmentIds != null && !enrollmentIds.Contains(session.StudentEnrollmentId))
             {
                 continue;
             }
 
-            // Verificar que el estudiante pertenezca a la jornada del horario
             if (session.StudentEnrollment?.Student?.ShiftId != shiftSchedule.ShiftId)
             {
                 continue;
             }
 
-            // Programar la sesión
             session.ScheduleEvaluation(evaluationWindow.StartUtc, evaluationWindow.EndUtc);
         }
-
-        // Las sesiones se actualizarán automáticamente al guardar cambios
     }
 }
-

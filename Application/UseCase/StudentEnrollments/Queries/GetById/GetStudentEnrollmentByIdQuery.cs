@@ -1,5 +1,6 @@
 
 using MediatR;
+using Domain.Entities.ModuleSubjects;
 
 namespace Application.UseCase.StudentEnrollments.Queries.GetById;
 
@@ -11,7 +12,7 @@ public record StudentEnrollmentResponse(
     Guid ProgramId,
     Guid PeriodId,
     Guid ModuleId,
-    Guid? SubjectId,
+    Guid? ModuleSubjectId,
     DateTime EnrolledAt,
     bool IsDeleted,
     DateTime? DeletedAt

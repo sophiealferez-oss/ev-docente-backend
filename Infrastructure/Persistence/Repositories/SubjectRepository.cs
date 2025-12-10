@@ -23,11 +23,7 @@ public class SubjectRepository : Repository<Subject, SubjectId>, ISubjectReposit
         return await CountAsync(spec);
     }
 
-    public async Task<Subject?> GetByModuleIdAndNumber(ModuleId moduleId, int subjectNumber)
-    {
-        var spec = new BaseSpecification<Subject>(s => s.ModuleId == moduleId && s.SubjectNumber == subjectNumber);
-        return await FirstOrDefaultAsync(spec);
-    }
+    // GetByModuleIdAndNumber method removed as subject numbers are now handled by ModuleSubject entity
 
     public async Task<Subject?> GetByName(string name)
     {

@@ -12,6 +12,7 @@ using Domain.Entities.ProfessorSubjects;
 using Domain.Common.Time;
 using Domain.DomainErrors;
 using ErrorOr;
+using Domain.Entities.ModuleSubjects;
 
 namespace Application.UseCase.StudentEnrollments.Commands.Create;
 
@@ -19,7 +20,7 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
 {
     private readonly IStudentEnrollmentRepository _studentEnrollmentRepository;
     private readonly IStudentRepository _studentRepository;
-    private readonly ISubjectRepository _subjectRepository;
+    // private readonly ISubjectRepository _subjectRepository; // No longer directly used
     private readonly IShiftScheduleRepository _shiftScheduleRepository;
     private readonly IEvaluationSessionRepository _evaluationSessionRepository;
     private readonly IProfessorSubjectRepository _professorSubjectRepository;
@@ -28,7 +29,7 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
     public CreateStudentEnrollmentCommandHandler(
         IStudentEnrollmentRepository studentEnrollmentRepository,
         IStudentRepository studentRepository,
-        ISubjectRepository subjectRepository,
+        ISubjectRepository subjectRepository, // Still injected, but not directly used in this handler
         IShiftScheduleRepository shiftScheduleRepository,
         IEvaluationSessionRepository evaluationSessionRepository,
         IProfessorSubjectRepository professorSubjectRepository,
@@ -36,7 +37,6 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
     {
         _studentEnrollmentRepository = studentEnrollmentRepository;
         _studentRepository = studentRepository;
-        _subjectRepository = subjectRepository;
         _shiftScheduleRepository = shiftScheduleRepository;
         _evaluationSessionRepository = evaluationSessionRepository;
         _professorSubjectRepository = professorSubjectRepository;
@@ -51,7 +51,7 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
             new ProgramId(request.ProgramId),
             new PeriodId(request.PeriodId),
             new ModuleId(request.ModuleId),
-            request.SubjectId.HasValue ? new SubjectId(request.SubjectId.Value) : null,
+            request.ModuleSubjectId.HasValue ? new ModuleSubjectId(request.ModuleSubjectId.Value) : null,
             cancellationToken);
 
         if (hasDuplicate)
@@ -65,14 +65,14 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
             new ProgramId(request.ProgramId),
             new PeriodId(request.PeriodId),
             new ModuleId(request.ModuleId),
-            request.SubjectId.HasValue ? new SubjectId(request.SubjectId.Value) : null
+            request.ModuleSubjectId.HasValue ? new ModuleSubjectId(request.ModuleSubjectId.Value) : null
         );
 
         _studentEnrollmentRepository.Add(studentEnrollment);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         // Si el enrollment tiene una materia asignada, crear sesiones automáticamente para los horarios existentes
-        if (studentEnrollment.SubjectId != null)
+        if (studentEnrollment.ModuleSubjectId != null)
         {
             await CreateSessionsForExistingSchedules(studentEnrollment, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -92,19 +92,20 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
             return;
         }
 
-        // Obtener la materia para conocer su orden
-        var subject = await _subjectRepository.GetById(enrollment.SubjectId!);
-        if (subject == null)
+        // Obtener el ModuleSubject para conocer su orden
+        var moduleSubject = await _professorSubjectRepository.GetActiveByModuleSubjectId(enrollment.ModuleSubjectId!);
+        if (moduleSubject == null)
         {
+            // Log a warning or return an error if ModuleSubject not found
             return;
         }
-
+        
         // Buscar todos los horarios de la jornada del estudiante
         var allSchedules = await _shiftScheduleRepository.GetByShiftId(student.ShiftId);
         
         // Filtrar los horarios que correspondan a la materia del enrollment
         var relevantSchedules = allSchedules
-            .Where(schedule => schedule.Cut.SubjectId == enrollment.SubjectId)
+            .Where(schedule => schedule.Cut.ModuleSubjectId == enrollment.ModuleSubjectId)
             .ToList();
 
         // Si NO hay horarios programados, no crear sesiones (se crearán cuando se programen los horarios)
@@ -114,8 +115,8 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
         }
 
         // Obtener el profesor asignado a la materia
-        var professorSubject = await _professorSubjectRepository.GetActiveBySubjectId(
-            enrollment.SubjectId!,
+        var professorSubject = await _professorSubjectRepository.GetActiveByModuleSubjectId(
+            enrollment.ModuleSubjectId!,
             cancellationToken);
 
         if (professorSubject == null)
@@ -154,7 +155,7 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
                 enrollment.ProgramId,
                 enrollment.PeriodId,
                 enrollment.ModuleId,
-                professorSubject.SubjectId,
+                professorSubject.ModuleSubjectId,
                 professorSubject.ProfessorId);
 
             if (sessionResult.IsError)

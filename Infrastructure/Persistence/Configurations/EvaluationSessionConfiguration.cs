@@ -6,7 +6,7 @@ using Domain.Entities.Modules;
 using Domain.Entities.Periods;
 using Domain.Entities.Professors;
 using Domain.Entities.Students;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Entities.StudentEnrollments;
 using Domain.Entities.ProfessorSubjects;
 using Infrastructure.Persistence.ValueConverters;
@@ -53,9 +53,9 @@ public class EvaluationSessionConfiguration : IEntityTypeConfiguration<Evaluatio
             moduleId => moduleId.Value,
             value => new ModuleId(value)).HasColumnName("id_module");
 
-        builder.Property(es => es.SubjectId).HasConversion(
-            subjectId => subjectId.Value,
-            value => new SubjectId(value)).HasColumnName("id_subject");
+        builder.Property(es => es.ModuleSubjectId).HasConversion(
+            moduleSubjectId => moduleSubjectId.Value,
+            value => new ModuleSubjectId(value)).HasColumnName("id_module_subject");
 
         builder.Property(es => es.CutId).HasConversion(
             cutId => cutId.Value,
@@ -109,9 +109,9 @@ public class EvaluationSessionConfiguration : IEntityTypeConfiguration<Evaluatio
             .HasForeignKey(es => es.ModuleId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(es => es.Subject)
+        builder.HasOne(es => es.ModuleSubject)
             .WithMany()
-            .HasForeignKey(es => es.SubjectId)
+            .HasForeignKey(es => es.ModuleSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(es => es.Cut)

@@ -11,7 +11,7 @@ public record CutSummaryForSubjectResponse(
     Guid Id,
     Guid CutId,
     Guid ProfessorId,
-    Guid SubjectId,
+    Guid ModuleSubjectId,
     Guid ModuleId,
     Guid ProgramId,
     Guid PeriodId,
@@ -21,7 +21,7 @@ public record CutSummaryForSubjectResponse(
 
 public record SubjectSummaryResponse(
     Guid Id,
-    Guid SubjectId,
+    Guid ModuleSubjectId,
     Guid ProfessorId,
     Guid ModuleId,
     Guid ProgramId,
@@ -59,7 +59,6 @@ public record ProfessorResponse(
 
 public record SubjectResponse(
     Guid Id,
-    int Number,
     string? Name,
     bool IsDeleted);
 

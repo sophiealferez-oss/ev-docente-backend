@@ -13,6 +13,10 @@ using Microsoft.EntityFrameworkCore;
 using Infrastructure.Persistence.Repositories.Common;
 using Domain.Specifications;
 using static Domain.Entities.EvaluationSessions.EvaluationSessionStatus;
+using Domain.Entities.ModuleSubjects;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -36,17 +40,15 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
         ProgramId programId,
         PeriodId periodId,
         ModuleId moduleId,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         CutId cutId)
     {
-        // This method is deprecated but kept for backward compatibility
-        // It should use StudentEnrollment and ProfessorSubject instead
         var spec = new BaseSpecification<EvaluationSession>(es =>
             es.StudentEnrollment.StudentId == studentId &&
             es.StudentEnrollment.ProgramId == programId &&
             es.StudentEnrollment.PeriodId == periodId &&
             es.StudentEnrollment.ModuleId == moduleId &&
-            es.StudentEnrollment.SubjectId == subjectId &&
+            es.StudentEnrollment.ModuleSubjectId == moduleSubjectId &&
             es.CutId == cutId &&
             !es.IsDeleted);
 
@@ -73,7 +75,7 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
             .ThenInclude(ps => ps.Professor)
             .Include(es => es.Cut)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.Subject)
+            .ThenInclude(se => se.ModuleSubject.Subject)
             .ToListAsync();
     }
 
@@ -119,7 +121,7 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
             .Include(es => es.StudentEnrollment)
             .ThenInclude(se => se.Module)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.Subject)
+            .ThenInclude(se => se.ModuleSubject.Subject)
             .Include(es => es.ProfessorSubject)
             .ThenInclude(ps => ps.Professor)
             .Include(es => es.Cut)

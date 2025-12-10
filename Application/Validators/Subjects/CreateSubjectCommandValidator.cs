@@ -9,7 +9,6 @@ public class CreateSubjectCommandValidator : AbstractValidator<CreateSubjectComm
     public CreateSubjectCommandValidator()
     {
         RuleFor(x => x.ModuleId).NotEmpty();
-        RuleFor(x => x.SubjectNumber).NotEmpty().GreaterThan(0);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
     }
 }

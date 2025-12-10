@@ -31,10 +31,14 @@ public static partial class Errors
 
         public static Error MaxSubjectsPerModuleExceeded => Error.Validation(
             "Subject.MaxSubjectsPerModuleExceeded",
-            "The maximum number of subjects (2) for this module has been reached.");
+            "The maximum number of subjects (4) for this module has been reached.");
 
         public static Error NameCannotBeEmpty => Error.Validation(
             "Subject.NameCannotBeEmpty",
             "The subject name cannot be empty.");
+
+        public static Error SubjectIsDeleted => Error.Failure(
+            "Subject.SubjectIsDeleted",
+            "Subject is deleted");
     }
 }

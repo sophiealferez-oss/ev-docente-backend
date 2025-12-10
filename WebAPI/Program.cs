@@ -24,7 +24,11 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowViteDev",
         policy =>
         {
-            policy.WithOrigins("http://localhost:5173")
+            policy.WithOrigins(
+                    "http://localhost:5173",           // Vite default
+                    "https://hzwftnb1-5000.use2.devtunnels.ms/", // Dev Tunnels
+                    "https://cee7cdb900f4.ngrok-free.app"        // ngrok
+                  )
                   .AllowAnyHeader()
                   .AllowAnyMethod();
         });

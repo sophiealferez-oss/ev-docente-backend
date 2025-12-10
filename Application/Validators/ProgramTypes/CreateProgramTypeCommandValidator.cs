@@ -11,7 +11,7 @@ public class CreateProgramTypeCommandValidator : AbstractValidator<CreateProgram
     {
         RuleFor(x => x.Code)
             .NotEmpty().MaximumLength(100)
-            .Must(code => code == "profesional" || code == "posgrado" || code == "tecnico")
+            .Must(code => code == "POSTGRADO" || code == "PREGRADO" || code == "TECNICO")
             .WithErrorCode(Errors.ProgramType.InvalidCode.Code)
             .WithMessage(Errors.ProgramType.InvalidCode.Description);
     }

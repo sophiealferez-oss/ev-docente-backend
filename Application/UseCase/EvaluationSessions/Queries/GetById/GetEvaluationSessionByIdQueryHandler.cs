@@ -28,7 +28,7 @@ public class GetEvaluationSessionByIdQueryHandler : IRequestHandler<GetEvaluatio
             session.ProgramId.Value,
             session.PeriodId.Value,
             session.ModuleId.Value,
-            session.SubjectId.Value,
+            session.ModuleSubjectId.Value,
             session.CutId.Value,
             session.ProfessorId.Value,
             session.RegisteredAt,

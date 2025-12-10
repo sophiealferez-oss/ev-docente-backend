@@ -11,13 +11,14 @@ using Domain.Entities.CutSummaries;
 using Domain.Extensions;
 using Domain.Specifications;
 using System.Linq.Expressions;
+using Domain.Entities.ModuleSubjects;
 
 namespace Application.UseCase.SubjectSummaries.Queries.GetAllSubjectSummaries;
 
 public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectSummariesQuery, PaginatedList<SubjectSummaryResponse>>
 {
     private readonly ISubjectSummaryRepository _subjectSummaryRepository;
-    private readonly ISubjectRepository _subjectRepository;
+    // private readonly ISubjectRepository _subjectRepository; // No longer directly used
     private readonly IProfessorRepository _professorRepository;
     private readonly IModuleRepository _moduleRepository;
     private readonly IProgramRepository _programRepository;
@@ -26,7 +27,7 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
 
     public GetAllSubjectSummariesQueryHandler(
         ISubjectSummaryRepository subjectSummaryRepository,
-        ISubjectRepository subjectRepository,
+        ISubjectRepository subjectRepository, // Still injected, but not directly used in this handler
         IProfessorRepository professorRepository,
         IModuleRepository moduleRepository,
         IProgramRepository programRepository,
@@ -34,7 +35,6 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
         ICutSummaryRepository cutSummaryRepository)
     {
         _subjectSummaryRepository = subjectSummaryRepository;
-        _subjectRepository = subjectRepository;
         _professorRepository = professorRepository;
         _moduleRepository = moduleRepository;
         _programRepository = programRepository;
@@ -44,7 +44,7 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
 
     public async Task<PaginatedList<SubjectSummaryResponse>> Handle(GetAllSubjectSummariesQuery request, CancellationToken cancellationToken)
     {
-        var filters = request.Filters ?? new FilterParameters();
+        var filters = request.Filters ?? new SubjectSummaryFilterParameters();
         Expression<Func<SubjectSummary, bool>> predicate = ss => true;
 
         // Since SubjectSummary doesn't have IsDeleted property, we don't apply state filter
@@ -55,14 +55,29 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
             predicate = predicate.And(ss => ss.FinalSummaryValue.ToLower().Contains(searchTerm));
         }
 
-        if (filters.SubjectId.HasValue)
+        if (filters.ModuleSubjectId.HasValue)
         {
-            predicate = predicate.And(ss => ss.SubjectId.Value == filters.SubjectId.Value);
+            predicate = predicate.And(ss => ss.ModuleSubjectId.Value == filters.ModuleSubjectId.Value);
         }
-
+        
         if (filters.ProfessorId.HasValue)
         {
             predicate = predicate.And(ss => ss.ProfessorId.Value == filters.ProfessorId.Value);
+        }
+        
+        if (filters.ModuleId.HasValue)
+        {
+            predicate = predicate.And(ss => ss.ModuleId.Value == filters.ModuleId.Value);
+        }
+        
+        if (filters.ProgramId.HasValue)
+        {
+            predicate = predicate.And(ss => ss.ProgramId.Value == filters.ProgramId.Value);
+        }
+        
+        if (filters.PeriodId.HasValue)
+        {
+            predicate = predicate.And(ss => ss.PeriodId.Value == filters.PeriodId.Value);
         }
 
 
@@ -70,7 +85,7 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
         var totalCount = await _subjectSummaryRepository.CountAsync(countSpec);
 
         var dataSpec = new BaseSpecification<SubjectSummary>(predicate);
-        dataSpec.AddInclude(ss => ss.Subject);
+        dataSpec.AddInclude(ss => ss.ModuleSubject);
         dataSpec.AddInclude(ss => ss.Professor);
         dataSpec.AddInclude(ss => ss.Module);
         dataSpec.AddInclude(ss => ss.Program);
@@ -94,7 +109,6 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
 
     private async Task<SubjectSummaryResponse> MapToResponse(SubjectSummary subjectSummary)
     {
-        // Load cut summaries if they exist
         CutSummaryForSubjectResponse? cutSummary1 = null;
         CutSummaryForSubjectResponse? cutSummary2 = null;
         CutSummaryForSubjectResponse? cutSummary3 = null;
@@ -108,7 +122,7 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
                     cutSummary.Id.Value,
                     cutSummary.CutId.Value,
                     cutSummary.ProfessorId.Value,
-                    cutSummary.SubjectId.Value,
+                    cutSummary.ModuleSubjectId.Value,
                     cutSummary.ModuleId.Value,
                     cutSummary.ProgramId.Value,
                     cutSummary.PeriodId.Value,
@@ -128,7 +142,7 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
                     cutSummary.Id.Value,
                     cutSummary.CutId.Value,
                     cutSummary.ProfessorId.Value,
-                    cutSummary.SubjectId.Value,
+                    cutSummary.ModuleSubjectId.Value,
                     cutSummary.ModuleId.Value,
                     cutSummary.ProgramId.Value,
                     cutSummary.PeriodId.Value,
@@ -148,7 +162,7 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
                     cutSummary.Id.Value,
                     cutSummary.CutId.Value,
                     cutSummary.ProfessorId.Value,
-                    cutSummary.SubjectId.Value,
+                    cutSummary.ModuleSubjectId.Value,
                     cutSummary.ModuleId.Value,
                     cutSummary.ProgramId.Value,
                     cutSummary.PeriodId.Value,
@@ -161,7 +175,7 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
 
         return new SubjectSummaryResponse(
             subjectSummary.Id.Value,
-            subjectSummary.SubjectId.Value,
+            subjectSummary.ModuleSubjectId.Value,
             subjectSummary.ProfessorId.Value,
             subjectSummary.ModuleId.Value,
             subjectSummary.ProgramId.Value,
@@ -172,36 +186,35 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
             subjectSummary.FinalSummaryValue,
             subjectSummary.TotalTokens,
             subjectSummary.CreatedAt,
-            subjectSummary.Subject != null ? new SubjectResponse(
-                subjectSummary.Subject.Id.Value,
-                subjectSummary.Subject.SubjectNumber,
-                subjectSummary.Subject.Name,
-                subjectSummary.Subject.IsDeleted
+            subjectSummary.ModuleSubject?.Subject != null ? new SubjectResponse(
+                subjectSummary.ModuleSubject.Subject.Id.Value,
+                subjectSummary.ModuleSubject.Subject.Name,
+                subjectSummary.ModuleSubject.Subject.IsDeleted
             ) : null,
             subjectSummary.Professor != null ? new ProfessorResponse(
                 subjectSummary.Professor.Id.Value,
                 subjectSummary.Professor.Document,
                 subjectSummary.Professor.FullName,
-                null, // Email property doesn't exist in Professor entity
-                null, // PhoneNumber property doesn't exist in Professor entity
+                null, 
+                null, 
                 subjectSummary.Professor.IsDeleted
             ) : null,
             subjectSummary.Module != null ? new ModuleResponse(
                 subjectSummary.Module.Id.Value,
                 subjectSummary.Module.ModuleNumber,
-                null, // Name property doesn't exist in Module entity
+                null, 
                 subjectSummary.Module.IsDeleted
             ) : null,
             subjectSummary.Program != null ? new ProgramResponse(
                 subjectSummary.Program.Id.Value,
                 subjectSummary.Program.Name,
-                null, // Code property doesn't exist in Program entity
+                null, 
                 subjectSummary.Program.IsDeleted
             ) : null,
             subjectSummary.Period != null ? new PeriodResponse(
                 subjectSummary.Period.Id.Value,
                 subjectSummary.Period.PeriodNumber,
-                null, // Name property doesn't exist in Period entity
+                null, 
                 subjectSummary.Period.IsDeleted
             ) : null,
             cutSummary1,

@@ -6,8 +6,11 @@ obj/
 *.cache
 *.log
 *.vs/
+scripts/
 
 .idea/
 
 .claude/
 .config/
+
+nul

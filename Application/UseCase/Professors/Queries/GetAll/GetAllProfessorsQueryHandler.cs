@@ -37,10 +37,7 @@ public class GetAllProfessorsQueryHandler : IRequestHandler<GetAllProfessorsQuer
             predicate = predicate.And(p => p.Document == document);
         }
 
-        if (filters.ShiftId.HasValue)
-        {
-            predicate = predicate.And(p => p.ShiftId != null && p.ShiftId.Value == filters.ShiftId.Value);
-        }
+        // TODO: Filtrar por turnos se hará a través de la relación ProfessorShift
 
 
         var countSpec = new BaseSpecification<Professor>(predicate);
@@ -56,7 +53,7 @@ public class GetAllProfessorsQueryHandler : IRequestHandler<GetAllProfessorsQuer
 
         var professorResponses = professors.Select(p => new ProfessorResponse(
             p.Id.Value,
-            p.ShiftId == null ? null : p.ShiftId.Value,
+            null, // Ya no se almacena ShiftId directamente en Professor
             p.FullName,
             p.Document,
             p.IsDeleted

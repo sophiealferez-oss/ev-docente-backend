@@ -21,9 +21,7 @@ public class SubjectConfiguration : IEntityTypeConfiguration<Subject>
             moduleId => moduleId.Value,
             value => new ModuleId(value)).HasColumnName("id_module");
 
-        builder.Property(s => s.SubjectNumber).IsRequired().HasColumnName("subject_number");
-
-        builder.HasIndex(s => new { s.ModuleId, s.SubjectNumber }).IsUnique();
+        // SubjectNumber is now in ModuleSubject entity, not Subject entity
 
         builder.Property(s => s.Name).HasColumnName("name");
         builder.Property(s => s.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");

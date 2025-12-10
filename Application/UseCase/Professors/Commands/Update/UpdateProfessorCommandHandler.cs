@@ -1,5 +1,4 @@
 using Domain.Entities.Professors;
-using Domain.Entities.Shifts;
 using Domain.DomainErrors;
 
 namespace Application.UseCase.Professors.Commands.Update;
@@ -7,13 +6,11 @@ namespace Application.UseCase.Professors.Commands.Update;
 public class UpdateProfessorCommandHandler : IRequestHandler<UpdateProfessorCommand, ErrorOr<Unit>>
 {
     private readonly IProfessorRepository _professorRepository;
-    private readonly IShiftRepository _shiftRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public UpdateProfessorCommandHandler(IProfessorRepository professorRepository, IShiftRepository shiftRepository, IUnitOfWork unitOfWork)
+    public UpdateProfessorCommandHandler(IProfessorRepository professorRepository, IUnitOfWork unitOfWork)
     {
         _professorRepository = professorRepository;
-        _shiftRepository = shiftRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -33,17 +30,7 @@ public class UpdateProfessorCommandHandler : IRequestHandler<UpdateProfessorComm
             return Errors.Professor.DuplicateDocument;
         }
 
-        if (request.ShiftId.HasValue)
-        {
-            var shift = await _shiftRepository.GetById(new ShiftId(request.ShiftId.Value));
-            if (shift is null)
-            {
-                return Errors.Shift.NotFound;
-            }
-        }
-
         professor.Update(
-            request.ShiftId.HasValue ? new ShiftId(request.ShiftId.Value) : null,
             request.FullName,
             document);
 

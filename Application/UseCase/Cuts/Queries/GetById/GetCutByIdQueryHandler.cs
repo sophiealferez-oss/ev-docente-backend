@@ -23,7 +23,7 @@ public class GetCutByIdQueryHandler : IRequestHandler<GetCutByIdQuery, ErrorOr<C
 
         return new CutResponse(
             cut.Id.Value,
-            cut.SubjectId.Value,
+            cut.ModuleSubjectId.Value,
             cut.CutNumber,
             cut.IsDeleted // Added
         );

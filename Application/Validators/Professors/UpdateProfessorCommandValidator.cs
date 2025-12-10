@@ -8,7 +8,6 @@ public class UpdateProfessorCommandValidator : AbstractValidator<UpdateProfessor
 {
     public UpdateProfessorCommandValidator()
     {
-        RuleFor(x => x.ShiftId).NotEmpty();
         RuleFor(x => x.FullName).NotEmpty().WithMessage(Errors.Professor.FullNameCannotBeEmpty.Description).MaximumLength(100).WithMessage(Errors.Professor.FullNameTooLong.Description);
         RuleFor(x => x.Document)
             .NotEmpty().WithMessage(Errors.Professor.DocumentCannotBeEmpty.Description)

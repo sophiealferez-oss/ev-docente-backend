@@ -22,6 +22,8 @@ using Domain.Entities.Modules;
 using Domain.Entities.OpenAI;
 using Domain.Entities.CutSummaries;
 using Domain.Entities.SubjectSummaries;
+using Domain.Entities.ModuleSubjects;
+using Domain.Entities;
 
 namespace Infrastructure.Persistence;
 
@@ -49,12 +51,14 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
     public DbSet<ShiftSchedule> ShiftSchedules { get; set; } = null!;
     public DbSet<CutSummary> CutSummaries { get; set; } = null!;
     public DbSet<SubjectSummary> SubjectSummaries { get; set; } = null!;
+    public DbSet<ModuleSubject> ModuleSubjects { get; set; } = null!;
+    public DbSet<ProfessorShift> ProfessorShifts { get; set; } = null!;
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
-        // Configurar índices para consultas frecuentes y mejorar rendimiento
         modelBuilder.Entity<BaseQuestionAnswer>()
             .HasIndex(bqa => new { bqa.EvaluationSessionId, bqa.BaseQuestionId })
             .IsUnique(false)
@@ -70,31 +74,27 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
             .HasDatabaseName("IX_EvalSession_StudentId");
 
         modelBuilder.Entity<EvaluationSession>()
-            .HasIndex(es => new { es.StudentId, es.SubjectId, es.CutId, es.ProfessorId })
+            .HasIndex(es => new { es.StudentId, es.ModuleSubjectId, es.CutId, es.ProfessorId })
             .IsUnique(false)
-            .HasDatabaseName("IX_EvalSession_Student_Subject_Cut_Prof");
+            .HasDatabaseName("IX_EvalSession_Student_ModuleSubject_Cut_Prof");
 
         modelBuilder.Entity<ProfessorSubject>()
-            .HasIndex(ps => new { ps.ProfessorId, ps.SubjectId })
+            .HasIndex(ps => new { ps.ProfessorId, ps.ModuleSubjectId })
             .IsUnique()
-            .HasDatabaseName("IX_ProfSubject_Professor_Subject");
+            .HasDatabaseName("IX_ProfSubject_Professor_ModuleSubject");
 
         modelBuilder.Entity<StudentEnrollment>()
             .HasIndex(se => new { se.StudentId, se.ProgramId, se.PeriodId })
             .IsUnique(false)
             .HasDatabaseName("IX_StudentEnroll_Student_Program_Period");
 
-        // Configure Value Converters for strongly-typed IDs
         ConfigureStronglyTypedIdConverters(modelBuilder);
-
-        DataSeeder.Seed(modelBuilder);
 
         base.OnModelCreating(modelBuilder);
     }
 
     private static void ConfigureStronglyTypedIdConverters(ModelBuilder modelBuilder)
     {
-        // Primary Keys
         modelBuilder.Entity<ProgramType>().Property(pt => pt.Id).HasConversion(new StronglyTypedIdConverter<ProgramTypeId>());
         modelBuilder.Entity<Program>().Property(p => p.Id).HasConversion(new StronglyTypedIdConverter<ProgramId>());
         modelBuilder.Entity<Period>().Property(p => p.Id).HasConversion(new StronglyTypedIdConverter<PeriodId>());
@@ -115,32 +115,29 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<ShiftSchedule>().Property(ss => ss.Id).HasConversion(new StronglyTypedIdConverter<ShiftScheduleId>());
         modelBuilder.Entity<CutSummary>().Property(cs => cs.Id).HasConversion(new StronglyTypedIdConverter<CutSummaryId>());
         modelBuilder.Entity<SubjectSummary>().Property(ss => ss.Id).HasConversion(new StronglyTypedIdConverter<SubjectSummaryId>());
+        modelBuilder.Entity<ModuleSubject>().Property(ms => ms.Id).HasConversion(new StronglyTypedIdConverter<ModuleSubjectId>());
 
-        // Foreign Keys
         modelBuilder.Entity<Program>().Property(p => p.ProgramTypeId).HasConversion(new StronglyTypedIdConverter<ProgramTypeId>());
         modelBuilder.Entity<Period>().Property(p => p.ProgramId).HasConversion(new StronglyTypedIdConverter<ProgramId>());
         modelBuilder.Entity<Domain.Entities.Modules.Module>().Property(m => m.PeriodId).HasConversion(new StronglyTypedIdConverter<PeriodId>());
-        modelBuilder.Entity<Subject>().Property(s => s.ModuleId).HasConversion(new StronglyTypedIdConverter<ModuleId>());
-        modelBuilder.Entity<Professor>().Property(p => p.ShiftId).HasConversion(new NullableStronglyTypedIdConverter<ShiftId>());
         modelBuilder.Entity<ProfessorSubject>().Property(ps => ps.ProfessorId).HasConversion(new StronglyTypedIdConverter<ProfessorId>());
-        modelBuilder.Entity<ProfessorSubject>().Property(ps => ps.SubjectId).HasConversion(new StronglyTypedIdConverter<SubjectId>());
-        modelBuilder.Entity<Cut>().Property(c => c.SubjectId).HasConversion(new StronglyTypedIdConverter<SubjectId>());
+        modelBuilder.Entity<ProfessorSubject>().Property(ps => ps.ModuleSubjectId).HasConversion(new StronglyTypedIdConverter<ModuleSubjectId>());
+        modelBuilder.Entity<Cut>().Property(c => c.ModuleSubjectId).HasConversion(new StronglyTypedIdConverter<ModuleSubjectId>());
         modelBuilder.Entity<StudentEnrollment>().Property(se => se.StudentId).HasConversion(new StronglyTypedIdConverter<StudentId>());
         modelBuilder.Entity<StudentEnrollment>().Property(se => se.ProgramId).HasConversion(new StronglyTypedIdConverter<ProgramId>());
         modelBuilder.Entity<StudentEnrollment>().Property(se => se.PeriodId).HasConversion(new StronglyTypedIdConverter<PeriodId>());
         modelBuilder.Entity<StudentEnrollment>().Property(se => se.ModuleId).HasConversion(new StronglyTypedIdConverter<ModuleId>());
-        modelBuilder.Entity<StudentEnrollment>().Property(se => se.SubjectId).HasConversion(new NullableStronglyTypedIdConverter<SubjectId>());
+        modelBuilder.Entity<StudentEnrollment>().Property(se => se.ModuleSubjectId).HasConversion(new NullableStronglyTypedIdConverter<ModuleSubjectId>());
         modelBuilder.Entity<EvaluationSession>().Property(es => es.StudentId).HasConversion(new StronglyTypedIdConverter<StudentId>());
         modelBuilder.Entity<EvaluationSession>().Property(es => es.ProgramId).HasConversion(new StronglyTypedIdConverter<ProgramId>());
         modelBuilder.Entity<EvaluationSession>().Property(es => es.PeriodId).HasConversion(new StronglyTypedIdConverter<PeriodId>());
         modelBuilder.Entity<EvaluationSession>().Property(es => es.ModuleId).HasConversion(new StronglyTypedIdConverter<ModuleId>());
-        modelBuilder.Entity<EvaluationSession>().Property(es => es.SubjectId).HasConversion(new StronglyTypedIdConverter<SubjectId>());
+        modelBuilder.Entity<EvaluationSession>().Property(es => es.ModuleSubjectId).HasConversion(new StronglyTypedIdConverter<ModuleSubjectId>());
         modelBuilder.Entity<EvaluationSession>().Property(es => es.CutId).HasConversion(new StronglyTypedIdConverter<CutId>());
         modelBuilder.Entity<EvaluationSession>().Property(es => es.ProfessorId).HasConversion(new StronglyTypedIdConverter<ProfessorId>());
         modelBuilder.Entity<BaseQuestionAnswer>().Property(bqa => bqa.EvaluationSessionId).HasConversion(new StronglyTypedIdConverter<EvaluationSessionId>());
         modelBuilder.Entity<BaseQuestionAnswer>().Property(bqa => bqa.BaseQuestionId).HasConversion(new StronglyTypedIdConverter<BaseQuestionId>());
         modelBuilder.Entity<CustomQuestion>().Property(cq => cq.BaseQuestionAnswerId).HasConversion(new StronglyTypedIdConverter<BaseQuestionAnswerId>());
-
         modelBuilder.Entity<CustomQuestion>().Property(cq => cq.ProfessorId).HasConversion(new NullableStronglyTypedIdConverter<ProfessorId>());
         modelBuilder.Entity<CustomQuestionAnswer>().Property(cqa => cqa.EvaluationSessionId).HasConversion(new StronglyTypedIdConverter<EvaluationSessionId>());
         modelBuilder.Entity<CustomQuestionAnswer>().Property(cqa => cqa.CustomQuestionId).HasConversion(new StronglyTypedIdConverter<CustomQuestionId>());
@@ -149,11 +146,11 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<ShiftSchedule>().Property(ss => ss.ShiftId).HasConversion(new StronglyTypedIdConverter<ShiftId>());
         modelBuilder.Entity<CutSummary>().Property(cs => cs.CutId).HasConversion(new StronglyTypedIdConverter<CutId>());
         modelBuilder.Entity<CutSummary>().Property(cs => cs.ProfessorId).HasConversion(new StronglyTypedIdConverter<ProfessorId>());
-        modelBuilder.Entity<CutSummary>().Property(cs => cs.SubjectId).HasConversion(new StronglyTypedIdConverter<SubjectId>());
+        modelBuilder.Entity<CutSummary>().Property(cs => cs.ModuleSubjectId).HasConversion(new StronglyTypedIdConverter<ModuleSubjectId>());
         modelBuilder.Entity<CutSummary>().Property(cs => cs.ModuleId).HasConversion(new StronglyTypedIdConverter<ModuleId>());
         modelBuilder.Entity<CutSummary>().Property(cs => cs.ProgramId).HasConversion(new StronglyTypedIdConverter<ProgramId>());
         modelBuilder.Entity<CutSummary>().Property(cs => cs.PeriodId).HasConversion(new StronglyTypedIdConverter<PeriodId>());
-        modelBuilder.Entity<SubjectSummary>().Property(ss => ss.SubjectId).HasConversion(new StronglyTypedIdConverter<SubjectId>());
+        modelBuilder.Entity<SubjectSummary>().Property(ss => ss.ModuleSubjectId).HasConversion(new StronglyTypedIdConverter<ModuleSubjectId>());
         modelBuilder.Entity<SubjectSummary>().Property(ss => ss.ProfessorId).HasConversion(new StronglyTypedIdConverter<ProfessorId>());
         modelBuilder.Entity<SubjectSummary>().Property(ss => ss.ModuleId).HasConversion(new StronglyTypedIdConverter<ModuleId>());
         modelBuilder.Entity<SubjectSummary>().Property(ss => ss.ProgramId).HasConversion(new StronglyTypedIdConverter<ProgramId>());

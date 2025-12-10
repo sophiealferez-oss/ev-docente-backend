@@ -9,6 +9,6 @@ public class CreateProfessorSubjectCommandValidator : AbstractValidator<CreatePr
     public CreateProfessorSubjectCommandValidator()
     {
         RuleFor(x => x.ProfessorId).NotEmpty();
-        RuleFor(x => x.SubjectId).NotEmpty();
+        RuleFor(x => x.ModuleSubjectId).NotEmpty();
     }
 }

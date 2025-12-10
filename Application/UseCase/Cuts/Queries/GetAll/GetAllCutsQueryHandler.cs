@@ -5,6 +5,7 @@ using Domain.Entities.Subjects;
 using Domain.Extensions;
 using Domain.Specifications;
 using System.Linq.Expressions;
+using Domain.Entities.ModuleSubjects;
 
 namespace Application.UseCase.Cuts.Queries.GetAll;
 
@@ -19,7 +20,7 @@ public class GetAllCutsQueryHandler : IRequestHandler<GetAllCutsQuery, Paginated
 
     public async Task<PaginatedList<CutResponse>> Handle(GetAllCutsQuery request, CancellationToken cancellationToken)
     {
-        var filters = request.Filters ?? new FilterParameters();
+        var filters = request.Filters ?? new CutFilterParameters();
         Expression<Func<Cut, bool>> predicate = c => true;
 
         predicate = predicate.ApplyStateFilter(filters.State, c => c.IsDeleted);
@@ -30,10 +31,10 @@ public class GetAllCutsQueryHandler : IRequestHandler<GetAllCutsQuery, Paginated
             predicate = predicate.And(c => c.CutNumber.ToString().Contains(searchTerm));
         }
 
-        if (filters.SubjectId.HasValue)
+        if (filters.ModuleSubjectId.HasValue)
         {
-            var subjectId = new SubjectId(filters.SubjectId.Value);
-            predicate = predicate.And(c => c.SubjectId == subjectId);
+            var moduleSubjectId = new ModuleSubjectId(filters.ModuleSubjectId.Value);
+            predicate = predicate.And(c => c.ModuleSubjectId == moduleSubjectId);
         }
 
 
@@ -50,9 +51,9 @@ public class GetAllCutsQueryHandler : IRequestHandler<GetAllCutsQuery, Paginated
 
         var cutResponses = cuts.Select(c => new CutResponse(
             c.Id.Value,
-            c.SubjectId.Value,
+            c.ModuleSubjectId.Value,
             c.CutNumber,
-            c.IsDeleted // Added
+            c.IsDeleted
         )).ToList();
 
         return new PaginatedList<CutResponse>(

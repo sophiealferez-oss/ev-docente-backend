@@ -1,7 +1,7 @@
 using Domain.Entities.Programs;
 using Domain.Entities.Periods;
 using Domain.Entities.Modules;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Entities.Professors;
 using Domain.Entities.CutSummaries;
 using Domain.Primitives;
@@ -12,7 +12,7 @@ namespace Domain.Entities.SubjectSummaries;
 
 public sealed class SubjectSummary : AggregateRoot<SubjectSummaryId>
 {
-    public SubjectId SubjectId { get; private set; }
+    public ModuleSubjectId ModuleSubjectId { get; private set; }
     public ProfessorId ProfessorId { get; private set; }
     public ModuleId ModuleId { get; private set; }
     public ProgramId ProgramId { get; private set; }
@@ -25,7 +25,7 @@ public sealed class SubjectSummary : AggregateRoot<SubjectSummaryId>
     public DateTime CreatedAt { get; private set; }
 
     // Navigation properties
-    public Subject Subject { get; private set; } = null!;
+    public ModuleSubject ModuleSubject { get; private set; } = null!;
     public Professor Professor { get; private set; } = null!;
     public Domain.Entities.Modules.Module Module { get; private set; } = null!;
     public Program Program { get; private set; } = null!;
@@ -36,7 +36,7 @@ public sealed class SubjectSummary : AggregateRoot<SubjectSummaryId>
 
     private SubjectSummary()
     {
-        SubjectId = default!;
+        ModuleSubjectId = default!;
         ProfessorId = default!;
         ModuleId = default!;
         ProgramId = default!;
@@ -45,7 +45,7 @@ public sealed class SubjectSummary : AggregateRoot<SubjectSummaryId>
 
     private SubjectSummary(
         SubjectSummaryId id,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ProfessorId professorId,
         ModuleId moduleId,
         ProgramId programId,
@@ -57,7 +57,7 @@ public sealed class SubjectSummary : AggregateRoot<SubjectSummaryId>
         int totalTokens = 0)
         : base(id)
     {
-        SubjectId = subjectId;
+        ModuleSubjectId = moduleSubjectId;
         ProfessorId = professorId;
         ModuleId = moduleId;
         ProgramId = programId;
@@ -72,7 +72,7 @@ public sealed class SubjectSummary : AggregateRoot<SubjectSummaryId>
 
     public static ErrorOr<SubjectSummary> Create(
         SubjectSummaryId id,
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ProfessorId professorId,
         ModuleId moduleId,
         ProgramId programId,
@@ -91,7 +91,7 @@ public sealed class SubjectSummary : AggregateRoot<SubjectSummaryId>
 
         var subjectSummary = new SubjectSummary(
             id,
-            subjectId,
+            moduleSubjectId,
             professorId,
             moduleId,
             programId,

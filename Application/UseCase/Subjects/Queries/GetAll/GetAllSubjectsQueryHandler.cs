@@ -28,8 +28,7 @@ public class GetAllSubjectsQueryHandler : IRequestHandler<GetAllSubjectsQuery, P
         {
             var searchTerm = filters.Search.Trim().ToLower();
             predicate = predicate.And(s =>
-                (s.Name != null && s.Name.ToLower().Contains(searchTerm)) ||
-                s.SubjectNumber.ToString().Contains(searchTerm));
+                (s.Name != null && s.Name.ToLower().Contains(searchTerm)));
         }
 
         if (filters.ModuleId.HasValue)
@@ -43,7 +42,7 @@ public class GetAllSubjectsQueryHandler : IRequestHandler<GetAllSubjectsQuery, P
         var totalCount = await _subjectRepository.CountAsync(countSpec);
 
         var dataSpec = new BaseSpecification<Subject>(predicate);
-        dataSpec.AddOrderBy(s => s.Name ?? s.SubjectNumber.ToString());
+        dataSpec.AddOrderBy(s => s.Name);
         dataSpec.ApplyPaging(
             (request.Pagination.Page - 1) * request.Pagination.PageSize,
             request.Pagination.PageSize);
@@ -53,7 +52,6 @@ public class GetAllSubjectsQueryHandler : IRequestHandler<GetAllSubjectsQuery, P
         var subjectResponses = subjects.Select(s => new SubjectResponse(
             s.Id.Value,
             s.ModuleId.Value,
-            s.SubjectNumber,
             s.Name,
             s.IsDeleted // Added
         )).ToList();

@@ -4,7 +4,7 @@ using Domain.Entities.Modules;
 using Domain.Entities.Periods;
 using Domain.Entities.StudentEnrollments;
 using Domain.Entities.Students;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
@@ -37,9 +37,9 @@ public class StudentEnrollmentConfiguration : IEntityTypeConfiguration<StudentEn
             moduleId => moduleId.Value,
             value => new ModuleId(value)).HasColumnName("id_module");
 
-        builder.Property(se => se.SubjectId).HasConversion(
-            subjectId => subjectId == null ? (Guid?)null : subjectId.Value,
-            value => value == null ? null : new SubjectId(value.Value)).HasColumnName("id_subject");
+        builder.Property(se => se.ModuleSubjectId).HasConversion(
+            moduleSubjectId => moduleSubjectId == null ? (Guid?)null : moduleSubjectId.Value,
+            value => value == null ? null : new ModuleSubjectId(value.Value)).HasColumnName("id_module_subject");
 
 
 
@@ -66,9 +66,9 @@ public class StudentEnrollmentConfiguration : IEntityTypeConfiguration<StudentEn
             .HasForeignKey(se => se.ModuleId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(se => se.Subject)
+        builder.HasOne(se => se.ModuleSubject)
             .WithMany()
-            .HasForeignKey(se => se.SubjectId)
+            .HasForeignKey(se => se.ModuleSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

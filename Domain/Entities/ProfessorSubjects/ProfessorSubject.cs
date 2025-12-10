@@ -1,5 +1,5 @@
 using Domain.Entities.Professors;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Primitives;
 
 namespace Domain.Entities.ProfessorSubjects;
@@ -7,24 +7,24 @@ namespace Domain.Entities.ProfessorSubjects;
 public sealed class ProfessorSubject : AggregateRoot<ProfessorSubjectId>
 {
     public ProfessorId ProfessorId { get; private set; }
-    public SubjectId SubjectId { get; private set; }
+    public ModuleSubjectId ModuleSubjectId { get; private set; }
     public bool IsDeleted { get; private set; }
     public DateTime? DeletedAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
     public Professor Professor { get; private set; } = null!;
-    public Subject Subject { get; private set; } = null!;
+    public ModuleSubject ModuleSubject { get; private set; } = null!;
 
     private ProfessorSubject() {
         ProfessorId = default!;
-        SubjectId = default!;
+        ModuleSubjectId = default!;
     }
 
-    public ProfessorSubject(ProfessorSubjectId id, ProfessorId professorId, SubjectId subjectId)
+    public ProfessorSubject(ProfessorSubjectId id, ProfessorId professorId, ModuleSubjectId moduleSubjectId)
     : base(id)
     {
         ProfessorId = professorId;
-        SubjectId = subjectId;
+        ModuleSubjectId = moduleSubjectId;
         IsDeleted = false;
         CreatedAt = DateTime.UtcNow;
     }

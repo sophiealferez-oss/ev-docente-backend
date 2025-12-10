@@ -1,7 +1,7 @@
 using Domain.Entities.CutSummaries;
 using Domain.Entities.Cuts;
 using Domain.Entities.Professors;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Entities.Modules;
 using Domain.Entities.Programs;
 using Domain.Entities.Periods;
@@ -31,9 +31,9 @@ public class CutSummaryConfiguration : IEntityTypeConfiguration<CutSummary>
             professorId => professorId.Value,
             value => new ProfessorId(value)).HasColumnName("id_professor");
 
-        builder.Property(cs => cs.SubjectId).HasConversion(
-            subjectId => subjectId.Value,
-            value => new SubjectId(value)).HasColumnName("id_subject");
+        builder.Property(cs => cs.ModuleSubjectId).HasConversion(
+            moduleSubjectId => moduleSubjectId.Value,
+            value => new ModuleSubjectId(value)).HasColumnName("id_module_subject");
 
         builder.Property(cs => cs.ModuleId).HasConversion(
             moduleId => moduleId.Value,
@@ -71,9 +71,9 @@ public class CutSummaryConfiguration : IEntityTypeConfiguration<CutSummary>
             .HasForeignKey(cs => cs.ProfessorId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(cs => cs.Subject)
+        builder.HasOne(cs => cs.ModuleSubject)
             .WithMany()
-            .HasForeignKey(cs => cs.SubjectId)
+            .HasForeignKey(cs => cs.ModuleSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(cs => cs.Module)
@@ -110,9 +110,9 @@ public class CutSummaryConfiguration : IEntityTypeConfiguration<CutSummary>
                 });
 
         // Index for unique constraint
-        builder.HasIndex(cs => new { cs.CutId, cs.ProfessorId, cs.SubjectId, cs.ModuleId, cs.ProgramId, cs.PeriodId })
+        builder.HasIndex(cs => new { cs.CutId, cs.ProfessorId, cs.ModuleSubjectId, cs.ModuleId, cs.ProgramId, cs.PeriodId })
             .IsUnique()
-            .HasDatabaseName("IX_CutSummary_Cut_Professor_Subject_Module_Program_Period");
+            .HasDatabaseName("IX_CutSummary_Cut_Professor_ModuleSubject_Module_Program_Period");
     }
 }
 

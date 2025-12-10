@@ -5,6 +5,7 @@ using Domain.Entities.Subjects;
 using Infrastructure.Persistence.Repositories.Common;
 using Domain.Specifications;
 using Microsoft.EntityFrameworkCore;
+using Domain.Entities.ModuleSubjects;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -21,7 +22,7 @@ public class StudentEnrollmentRepository : Repository<StudentEnrollment, Student
     }
 
     public async Task<IReadOnlyList<StudentEnrollment>> GetActiveBySubjectAndShift(
-        SubjectId subjectId,
+        ModuleSubjectId moduleSubjectId,
         ShiftId shiftId,
         CancellationToken cancellationToken = default)
     {
@@ -29,7 +30,7 @@ public class StudentEnrollmentRepository : Repository<StudentEnrollment, Student
             .Include(se => se.Student)
             .Where(se =>
                 !se.IsDeleted &&
-                se.SubjectId == subjectId &&
+                se.ModuleSubjectId == moduleSubjectId &&
                 se.Student.ShiftId == shiftId)
             .ToListAsync(cancellationToken);
     }
@@ -39,7 +40,7 @@ public class StudentEnrollmentRepository : Repository<StudentEnrollment, Student
         Domain.Entities.Programs.ProgramId programId,
         Domain.Entities.Periods.PeriodId periodId,
         Domain.Entities.Modules.ModuleId moduleId,
-        Domain.Entities.Subjects.SubjectId? subjectId,
+        ModuleSubjectId? moduleSubjectId,
         CancellationToken cancellationToken = default)
     {
         return await DbContext.StudentEnrollments
@@ -48,7 +49,7 @@ public class StudentEnrollmentRepository : Repository<StudentEnrollment, Student
                 se.ProgramId == programId &&
                 se.PeriodId == periodId &&
                 se.ModuleId == moduleId &&
-                se.SubjectId == subjectId &&
+                se.ModuleSubjectId == moduleSubjectId &&
                 !se.IsDeleted,
                 cancellationToken);
     }

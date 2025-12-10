@@ -1,5 +1,5 @@
 using Domain.Entities.SubjectSummaries;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Entities.Professors;
 using Domain.Entities.Modules;
 using Domain.Entities.Programs;
@@ -22,9 +22,9 @@ public class SubjectSummaryConfiguration : IEntityTypeConfiguration<SubjectSumma
             subjectSummaryId => subjectSummaryId.Value,
             value => new SubjectSummaryId(value)).HasColumnName("id_subject_summary");
 
-        builder.Property(ss => ss.SubjectId).HasConversion(
-            subjectId => subjectId.Value,
-            value => new SubjectId(value)).HasColumnName("id_subject");
+        builder.Property(ss => ss.ModuleSubjectId).HasConversion(
+            moduleSubjectId => moduleSubjectId.Value,
+            value => new ModuleSubjectId(value)).HasColumnName("id_module_subject");
 
         builder.Property(ss => ss.ProfessorId).HasConversion(
             professorId => professorId.Value,
@@ -74,9 +74,9 @@ public class SubjectSummaryConfiguration : IEntityTypeConfiguration<SubjectSumma
         builder.Property(ss => ss.CreatedAt).HasColumnName("created_at");
 
         // Relationships
-        builder.HasOne(ss => ss.Subject)
+        builder.HasOne(ss => ss.ModuleSubject)
             .WithMany()
-            .HasForeignKey(ss => ss.SubjectId)
+            .HasForeignKey(ss => ss.ModuleSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(ss => ss.Professor)
@@ -118,9 +118,9 @@ public class SubjectSummaryConfiguration : IEntityTypeConfiguration<SubjectSumma
             .OnDelete(DeleteBehavior.Restrict);
 
         // Index for unique constraint
-        builder.HasIndex(ss => new { ss.SubjectId, ss.ProfessorId, ss.ModuleId, ss.ProgramId, ss.PeriodId })
+        builder.HasIndex(ss => new { ss.ModuleSubjectId, ss.ProfessorId, ss.ModuleId, ss.ProgramId, ss.PeriodId })
             .IsUnique()
-            .HasDatabaseName("IX_SubjectSummary_Subject_Professor_Module_Program_Period");
+            .HasDatabaseName("IX_SubjectSummary_ModuleSubject_Professor_Module_Program_Period");
     }
 }
 

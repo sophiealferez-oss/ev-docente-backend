@@ -24,7 +24,7 @@ public sealed class GetNextEvaluationStepQueryHandler : IQueryHandler<GetNextEva
     private readonly IStudentRepository _studentRepository;
     private readonly IProfessorRepository _professorRepository;
     private readonly IModuleRepository _moduleRepository;
-    private readonly ISubjectRepository _subjectRepository;
+    private readonly ISubjectRepository _subjectRepository; // No longer directly used
     private readonly ICutRepository _cutRepository;
     private readonly IOpenAIService _openAIService;
     private readonly IUnitOfWork _unitOfWork;
@@ -43,7 +43,7 @@ public sealed class GetNextEvaluationStepQueryHandler : IQueryHandler<GetNextEva
         IStudentRepository studentRepository,
         IProfessorRepository professorRepository,
         IModuleRepository moduleRepository,
-        ISubjectRepository subjectRepository,
+        // ISubjectRepository subjectRepository, // No longer directly used
         ICutRepository cutRepository,
         IOpenAIService openAIService,
         IUnitOfWork unitOfWork,
@@ -58,7 +58,7 @@ public sealed class GetNextEvaluationStepQueryHandler : IQueryHandler<GetNextEva
         _studentRepository = studentRepository;
         _professorRepository = professorRepository;
         _moduleRepository = moduleRepository;
-        _subjectRepository = subjectRepository;
+        // _subjectRepository = subjectRepository; // No longer directly used
         _cutRepository = cutRepository;
         _openAIService = openAIService;
         _unitOfWork = unitOfWork;
@@ -118,7 +118,7 @@ public sealed class GetNextEvaluationStepQueryHandler : IQueryHandler<GetNextEva
         var student = await _studentRepository.GetById(session.StudentId);
         var professor = await _professorRepository.GetById(session.ProfessorId);
         var module = await _moduleRepository.GetByIdAsync(session.ModuleId, cancellationToken);
-        var subject = await _subjectRepository.GetByIdAsync(session.SubjectId, cancellationToken);
+        var subject = session.ModuleSubject?.Subject; // Access Subject via ModuleSubject navigation property
         var cut = await _cutRepository.GetByIdAsync(session.CutId, cancellationToken);
 
         // Crear el mensaje de bienvenida con los placeholders

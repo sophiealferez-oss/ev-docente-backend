@@ -2,7 +2,7 @@ using Domain.Abstractions;
 using Domain.Common.Querying;
 using Domain.Entities.ProfessorSubjects;
 using Domain.Entities.Professors;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 using Domain.Extensions;
 using Domain.Specifications;
 using System.Linq.Expressions;
@@ -30,7 +30,7 @@ public class GetAllProfessorSubjectsQueryHandler : IRequestHandler<GetAllProfess
             var searchTerm = filters.Search.Trim().ToLower();
             predicate = predicate.And(ps =>
                 ps.ProfessorId.Value.ToString().ToLower().Contains(searchTerm) ||
-                ps.SubjectId.Value.ToString().ToLower().Contains(searchTerm));
+                ps.ModuleSubjectId.Value.ToString().ToLower().Contains(searchTerm));
         }
 
         if (filters.ProfessorId.HasValue)
@@ -39,10 +39,11 @@ public class GetAllProfessorSubjectsQueryHandler : IRequestHandler<GetAllProfess
             predicate = predicate.And(ps => ps.ProfessorId == professorId);
         }
 
-        if (filters.SubjectId.HasValue)
+        // Update to use ModuleSubjectId instead of SubjectId
+        if (filters.ModuleSubjectId.HasValue)
         {
-            var subjectId = new SubjectId(filters.SubjectId.Value);
-            predicate = predicate.And(ps => ps.SubjectId == subjectId);
+            var moduleSubjectId = new ModuleSubjectId(filters.ModuleSubjectId.Value);
+            predicate = predicate.And(ps => ps.ModuleSubjectId == moduleSubjectId);
         }
 
 
@@ -60,7 +61,7 @@ public class GetAllProfessorSubjectsQueryHandler : IRequestHandler<GetAllProfess
         var professorSubjectResponses = professorSubjects.Select(ps => new ProfessorSubjectResponse(
             ps.Id.Value,
             ps.ProfessorId.Value,
-            ps.SubjectId.Value,
+            ps.ModuleSubjectId.Value,
             ps.IsDeleted // Added
         )).ToList();
 

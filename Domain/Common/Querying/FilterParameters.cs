@@ -11,6 +11,7 @@ public class FilterParameters
     public Guid? PeriodId { get; set; }
     public Guid? ModuleId { get; set; }
     public Guid? SubjectId { get; set; }
+    public Guid? ModuleSubjectId { get; set; }
     public Guid? ProfessorId { get; set; }
     public Guid? StudentId { get; set; }
     public Guid? ShiftId { get; set; }

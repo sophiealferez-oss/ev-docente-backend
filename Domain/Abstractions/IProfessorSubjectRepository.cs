@@ -2,13 +2,14 @@
 using System.Threading;
 using Domain.Entities.ProfessorSubjects;
 using Domain.Entities.Professors;
-using Domain.Entities.Subjects;
+using Domain.Entities.ModuleSubjects;
 
 namespace Domain.Abstractions;
 
 public interface IProfessorSubjectRepository : IRepository<ProfessorSubject, ProfessorSubjectId>
 {
     Task<ProfessorSubject?> GetById(ProfessorSubjectId id);
-    Task<ProfessorSubject?> GetByProfessorIdAndSubjectId(ProfessorId professorId, SubjectId subjectId);
-    Task<ProfessorSubject?> GetActiveBySubjectId(SubjectId subjectId, CancellationToken cancellationToken = default);
+    Task<ProfessorSubject?> GetByProfessorIdAndModuleSubjectId(ProfessorId professorId, ModuleSubjectId moduleSubjectId);
+    Task<ProfessorSubject?> GetActiveByModuleSubjectId(ModuleSubjectId moduleSubjectId, CancellationToken cancellationToken = default);
+    Task<int> CountActiveByProfessorIdAndModuleSubjectId(ProfessorId professorId, ModuleSubjectId moduleSubjectId, CancellationToken cancellationToken = default);
 }
