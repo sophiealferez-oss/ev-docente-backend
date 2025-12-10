@@ -1,0 +1,43 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: evaluacion-docente-api
+    ports:
+      - "5001:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      # Conexion a base de datos externa PostgreSQL
+      - ConnectionStrings__Database=${DATABASE_CONNECTION_STRING}
+      # OpenAI settings
+      - OpenAISettings__ApiKey=${OPENAI_API_KEY}
+      - OpenAISettings__Model=${OPENAI_MODEL:-gpt-4o-mini}
+      - OpenAISettings__CacheEnabled=${OPENAI_CACHE_ENABLED:-true}
+      - OpenAISettings__Text__Verbosity=${OPENAI_TEXT_VERBOSITY:-low}
+      - OpenAISettings__Reasoning__Effort=${OPENAI_REASONING_EFFORT:-low}
+      - OpenAISettings__Reasoning__Summary=${OPENAI_REASONING_SUMMARY:-auto}
+      # Database auto-migration (creates tables automatically)
+      - Database__AutoMigrate=${DATABASE_AUTO_MIGRATE:-true}
+      # Swagger enabled in production
+      - Swagger__Enabled=${SWAGGER_ENABLED:-true}
+      # HTTPS redirection (disabled for Docker)
+      - UseHttpsRedirection=${USE_HTTPS_REDIRECTION:-false}
+      # CORS allowed origins
+      - Cors__AllowedOrigins__0=${CORS_ORIGIN_1:-http://localhost:5173}
+      - Cors__AllowedOrigins__1=${CORS_ORIGIN_2:-http://localhost:3000}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 256M

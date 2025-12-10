@@ -13,4 +13,7 @@ scripts/
 .claude/
 .config/
 
+# Environment variables
+.env
+
 nul

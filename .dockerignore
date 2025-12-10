@@ -1,0 +1,40 @@
+# Build outputs
+**/bin/
+**/obj/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.rsuser
+*.suo
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+docs/
+*.md
+!README.md
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Misc
+scripts/
+*.log
+*.cache
+.claude/
+.config/
+.qwen/
+
+# Postman
+*.postman_collection.json
+
+# Node (if any)
+node_modules/
+package*.json
