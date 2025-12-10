@@ -32,18 +32,12 @@ RUN adduser --disabled-password --gecos "" appuser
 COPY --from=build /app/publish .
 
 # Set environment variables
-ENV ASPNETCORE_URLS=http://+:5000
+# Railway injects PORT automatically, default to 5000 for local development
 ENV ASPNETCORE_ENVIRONMENT=Production
-
-# Expose port
-EXPOSE 5000
 
 # Switch to non-root user
 USER appuser
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD curl -f http://localhost:5000/health || exit 1
-
-# Entry point
-ENTRYPOINT ["dotnet", "WebAPI.dll"]
+# Entry point with dynamic port binding
+# Railway will inject the PORT environment variable
+ENTRYPOINT ["sh", "-c", "dotnet WebAPI.dll --urls=http://+:${PORT:-5000}"]

@@ -24,7 +24,7 @@ public sealed class GetNextEvaluationStepQueryHandler : IQueryHandler<GetNextEva
     private readonly IStudentRepository _studentRepository;
     private readonly IProfessorRepository _professorRepository;
     private readonly IModuleRepository _moduleRepository;
-    private readonly ISubjectRepository _subjectRepository; // No longer directly used
+
     private readonly ICutRepository _cutRepository;
     private readonly IOpenAIService _openAIService;
     private readonly IUnitOfWork _unitOfWork;

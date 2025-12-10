@@ -108,14 +108,20 @@ public class OpenAIService : IOpenAIService
             if (result?.Usage != null)
             {
                 // Validate that evaluationSessionId exists in database before creating AiUsageLog
-                bool sessionExists = evaluationSessionId != null &&
-                    await _evaluationSessionRepository.GetByIdAsync(evaluationSessionId) != null;
-
+                bool sessionExists = evaluationSessionId != null;
+                EvaluationSession? session = null;
+                
                 if (sessionExists)
+                {
+                    session = await _evaluationSessionRepository.GetByIdAsync(evaluationSessionId!, default);
+                    sessionExists = session != null;
+                }
+
+                if (sessionExists && session != null)
                 {
                     var log = new AiUsageLog(
                         AiUsageLogId.CreateUnique(),
-                        evaluationSessionId,
+                        evaluationSessionId!,
                         customQuestionId,
                         taskType,
                         requestBody.Model,
@@ -127,11 +133,7 @@ public class OpenAIService : IOpenAIService
                     _aiUsageLogRepository.Add(log);
 
                     // Update total tokens for the evaluation session
-                    var session = await _evaluationSessionRepository.GetByIdAsync(evaluationSessionId);
-                    if (session != null)
-                    {
-                        session.AddTokens(log.TotalTokens);
-                    }
+                    session.AddTokens(log.TotalTokens);
                 }
                 else
                 {
@@ -246,14 +248,20 @@ public class OpenAIService : IOpenAIService
             if (result?.Usage != null)
             {
                 // Validate that evaluationSessionId exists in database before creating AiUsageLog
-                bool sessionExists = evaluationSessionId != null &&
-                    await _evaluationSessionRepository.GetByIdAsync(evaluationSessionId) != null;
-
+                bool sessionExists = evaluationSessionId != null;
+                EvaluationSession? session = null;
+                
                 if (sessionExists)
+                {
+                    session = await _evaluationSessionRepository.GetByIdAsync(evaluationSessionId!, default);
+                    sessionExists = session != null;
+                }
+
+                if (sessionExists && session != null)
                 {
                     var log = new AiUsageLog(
                         AiUsageLogId.CreateUnique(),
-                        evaluationSessionId,
+                        evaluationSessionId!,
                         customQuestionId,
                         taskType,
                         requestBody.Model,
@@ -265,11 +273,7 @@ public class OpenAIService : IOpenAIService
                     _aiUsageLogRepository.Add(log);
 
                     // Update total tokens for the evaluation session
-                    var session = await _evaluationSessionRepository.GetByIdAsync(evaluationSessionId);
-                    if (session != null)
-                    {
-                        session.AddTokens(log.TotalTokens);
-                    }
+                    session.AddTokens(log.TotalTokens);
                 }
                 else
                 {

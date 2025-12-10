@@ -75,7 +75,7 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
             .ThenInclude(ps => ps.Professor)
             .Include(es => es.Cut)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.ModuleSubject.Subject)
+            .ThenInclude(se => se.ModuleSubject!.Subject)
             .ToListAsync();
     }
 
@@ -121,7 +121,7 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
             .Include(es => es.StudentEnrollment)
             .ThenInclude(se => se.Module)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.ModuleSubject.Subject)
+            .ThenInclude(se => se.ModuleSubject!.Subject)
             .Include(es => es.ProfessorSubject)
             .ThenInclude(ps => ps.Professor)
             .Include(es => es.Cut)

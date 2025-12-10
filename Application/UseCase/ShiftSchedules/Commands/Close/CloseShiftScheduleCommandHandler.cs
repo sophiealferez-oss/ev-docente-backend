@@ -226,14 +226,18 @@ public sealed class CloseShiftScheduleCommandHandler : IRequestHandler<CloseShif
         var scoresByCategory = new Dictionary<string, List<decimal>>();
         if (sessions == null) return new Dictionary<string, decimal>();
 
-        foreach (var answer in sessions.SelectMany(s => s.BaseQuestionAnswers))
+        foreach (var session in sessions)
         {
-            if (answer?.Score.HasValue == true && !answer.IsDeleted && answer.BaseQuestion != null)
+            if (session?.BaseQuestionAnswers == null) continue;
+            foreach (var answer in session.BaseQuestionAnswers)
             {
-                var questionStatement = answer.BaseQuestion.StatementValue;
-                if (!scoresByCategory.ContainsKey(questionStatement))
-                    scoresByCategory[questionStatement] = new List<decimal>();
-                scoresByCategory[questionStatement].Add(answer.Score.Value);
+                if (answer?.Score?.HasValue == true && !answer.IsDeleted && answer.BaseQuestion != null)
+                {
+                    var questionStatement = answer.BaseQuestion.StatementValue;
+                    if (!scoresByCategory.ContainsKey(questionStatement))
+                        scoresByCategory[questionStatement] = new List<decimal>();
+                    scoresByCategory[questionStatement].Add(answer.Score.Value);
+                }
             }
         }
         return scoresByCategory.ToDictionary(kvp => kvp.Key, kvp => Math.Round((decimal)kvp.Value.Average(), 2));
@@ -257,10 +261,13 @@ public sealed class CloseShiftScheduleCommandHandler : IRequestHandler<CloseShif
 
     private decimal CalculateOverallAverageScore(IEnumerable<EvaluationSession> sessions)
     {
-        var allScores = sessions?.SelectMany(s => s.BaseQuestionAnswers)
-            .Where(a => a?.Score.HasValue == true && !a.IsDeleted)
-            .Select(a => a.Score.Value)
+        if (sessions == null) return 0;
+        var allScores = sessions
+            .Where(s => s?.BaseQuestionAnswers != null)
+            .SelectMany(s => s.BaseQuestionAnswers!)
+            .Where(a => a?.Score?.HasValue == true && !a.IsDeleted)
+            .Select(a => a.Score!.Value)
             .ToList();
-        return allScores?.Any() == true ? (decimal)Math.Round(allScores.Average(), 2) : 0;
+        return allScores.Any() ? (decimal)Math.Round(allScores.Average(), 2) : 0;
     }
 }

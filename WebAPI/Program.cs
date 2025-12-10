@@ -6,6 +6,36 @@ using WebAPI.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ============================================
+// Load environment variables with custom mapping
+// ============================================
+// OpenAI Configuration
+var openAiApiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+var openAiModel = Environment.GetEnvironmentVariable("OPENAI_MODEL");
+var openAiCacheEnabled = Environment.GetEnvironmentVariable("OPENAI_CACHE_ENABLED");
+
+if (!string.IsNullOrEmpty(openAiApiKey))
+    builder.Configuration["OpenAISettings:ApiKey"] = openAiApiKey;
+if (!string.IsNullOrEmpty(openAiModel))
+    builder.Configuration["OpenAISettings:Model"] = openAiModel;
+if (!string.IsNullOrEmpty(openAiCacheEnabled))
+    builder.Configuration["OpenAISettings:CacheEnabled"] = openAiCacheEnabled;
+
+// Application Configuration
+var databaseAutoMigrate = Environment.GetEnvironmentVariable("DATABASE_AUTO_MIGRATE");
+var swaggerEnabled = Environment.GetEnvironmentVariable("SWAGGER_ENABLED");
+var useHttpsRedirectionEnv = Environment.GetEnvironmentVariable("USE_HTTPS_REDIRECTION");
+
+if (!string.IsNullOrEmpty(databaseAutoMigrate))
+    builder.Configuration["Database:AutoMigrate"] = databaseAutoMigrate;
+if (!string.IsNullOrEmpty(swaggerEnabled))
+    builder.Configuration["Swagger:Enabled"] = swaggerEnabled;
+if (!string.IsNullOrEmpty(useHttpsRedirectionEnv))
+    builder.Configuration["UseHttpsRedirection"] = useHttpsRedirectionEnv;
+
+// CORS Configuration - comma-separated list
+var corsAllowedOrigins = Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS");
+
 // Add services to the container.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -25,9 +55,17 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<EvaluacionDocenteDbContext>("database");
 
-// CORS configuration - supports environment variable for allowed origins
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() 
-    ?? new[] { "http://localhost:5173" };
+// CORS configuration - supports environment variable CORS_ALLOWED_ORIGINS (comma-separated)
+string[] allowedOrigins;
+if (!string.IsNullOrEmpty(corsAllowedOrigins))
+{
+    allowedOrigins = corsAllowedOrigins.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+else
+{
+    allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() 
+        ?? new[] { "http://localhost:5173" };
+}
 
 builder.Services.AddCors(options =>
 {

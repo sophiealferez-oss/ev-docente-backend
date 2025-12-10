@@ -6,6 +6,6 @@ namespace Domain.DomainEvents.Subject;
 
 public sealed record SubjectCreatedDomainEvent(
     SubjectId SubjectId,
-    string Name,
+    string? Name,
     Guid ModuleId
 ) : DomainEvent;

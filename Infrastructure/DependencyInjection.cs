@@ -97,6 +97,13 @@ public static class DependencyInjection
     {
         var connectionString = configuration.GetConnectionString("Database");
 
+        // Permitir override desde variable de entorno DATABASE_CONNECTION_STRING
+        var envConnectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
+        if (!string.IsNullOrEmpty(envConnectionString))
+        {
+            connectionString = envConnectionString;
+        }
+
         // Configurar connection pooling en la connection string para mejor escalabilidad
         // Max Pool Size: máximo de conexiones en el pool (ajustar según carga esperada)
         // Min Pool Size: mínimo de conexiones siempre disponibles

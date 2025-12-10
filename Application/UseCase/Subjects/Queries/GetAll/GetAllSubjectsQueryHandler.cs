@@ -42,7 +42,7 @@ public class GetAllSubjectsQueryHandler : IRequestHandler<GetAllSubjectsQuery, P
         var totalCount = await _subjectRepository.CountAsync(countSpec);
 
         var dataSpec = new BaseSpecification<Subject>(predicate);
-        dataSpec.AddOrderBy(s => s.Name);
+        dataSpec.AddOrderBy(s => s.Name ?? string.Empty);
         dataSpec.ApplyPaging(
             (request.Pagination.Page - 1) * request.Pagination.PageSize,
             request.Pagination.PageSize);
