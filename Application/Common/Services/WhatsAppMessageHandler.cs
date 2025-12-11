@@ -66,6 +66,7 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
         {
             ConversationState.Idle => await HandleIdleStateAsync(conversation, student, content, cancellationToken),
             ConversationState.AwaitingStart => await HandleAwaitingStartAsync(conversation, student, content, cancellationToken),
+            ConversationState.InEvaluation => await HandleInEvaluationStateAsync(conversation, student, content, cancellationToken),
             ConversationState.AwaitingRating => await HandleAwaitingRatingAsync(conversation, student, content, cancellationToken),
             ConversationState.AwaitingText => await HandleAwaitingTextAsync(conversation, student, content, cancellationToken),
             ConversationState.Completed => HandleCompletedState(conversation),
@@ -168,6 +169,36 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
             session.ScheduleExpiresAt ?? DateTime.UtcNow.AddDays(7));
 
         // Obtener la primera pregunta
+        return await GetNextQuestionAsync(conversation, student, session, cancellationToken);
+    }
+
+    private async Task<ErrorOr<string>> HandleInEvaluationStateAsync(
+        WhatsAppConversation conversation,
+        Student student,
+        string content,
+        CancellationToken cancellationToken)
+    {
+        // Estado InEvaluation significa que la evaluación está en curso
+        // pero aún no se ha establecido qué tipo de respuesta espera (rating o texto)
+        // Esto puede pasar si hubo un error o si el flujo se interrumpió
+        
+        if (conversation.CurrentEvaluationSessionId == null)
+        {
+            conversation.Reset();
+            return "Ocurrió un error. Por favor, escribe cualquier mensaje para reiniciar.";
+        }
+
+        var session = await _evaluationSessionRepository.GetByIdAsync(
+            conversation.CurrentEvaluationSessionId,
+            cancellationToken);
+
+        if (session == null)
+        {
+            conversation.Reset();
+            return "La evaluación ya no está disponible. Te notificaremos cuando haya una nueva.";
+        }
+
+        // Intentar obtener la siguiente pregunta
         return await GetNextQuestionAsync(conversation, student, session, cancellationToken);
     }
 
