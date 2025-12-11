@@ -93,7 +93,10 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
 
     public async Task<EvaluationSession?> GetCurrentSessionForStudent(StudentId studentId)
     {
+        var now = DateTime.UtcNow;
+        
         // Use direct query with all includes to ensure relationships are loaded
+        // Priorizar sesiones IN_PROGRESS, luego SCHEDULED que estén dentro de su ventana de tiempo
         return await DbContext.Set<EvaluationSession>()
             .AsSplitQuery()
             .Include(es => es.StudentEnrollment)
@@ -110,8 +113,13 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
                 .ThenInclude(ms => ms.Subject)
             .Where(es => es.StudentEnrollment.StudentId == studentId &&
                         !es.IsDeleted &&
-                        (es.Status == InProgress || es.Status == Scheduled))
-            .OrderByDescending(es => es.RegisteredAt)
+                        (es.Status == InProgress || es.Status == Scheduled) &&
+                        // Filtrar solo sesiones dentro de su ventana de tiempo
+                        (es.ScheduledDateTime == null || es.ScheduledDateTime <= now) &&
+                        (es.ScheduleExpiresAt == null || es.ScheduleExpiresAt >= now))
+            // Priorizar: 1) IN_PROGRESS, 2) más reciente
+            .OrderBy(es => es.Status == InProgress ? 0 : 1)
+            .ThenByDescending(es => es.RegisteredAt)
             .FirstOrDefaultAsync();
     }
 
