@@ -1,16 +1,15 @@
 # Build stage
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 
-# Copy solution and project files
-COPY MicroServicio-Evaluacion-Docente.sln .
+# Copy project files (excluding Tests for production build)
 COPY Domain/Domain.csproj Domain/
 COPY Application/Application.csproj Application/
 COPY Infrastructure/Infrastructure.csproj Infrastructure/
 COPY WebAPI/WebAPI.csproj WebAPI/
 
-# Restore dependencies
-RUN dotnet restore
+# Restore dependencies for WebAPI only (includes transitive dependencies)
+RUN dotnet restore WebAPI/WebAPI.csproj
 
 # Copy source code
 COPY . .
@@ -19,7 +18,7 @@ COPY . .
 RUN dotnet publish WebAPI/WebAPI.csproj -c Release -o /app/publish --no-restore
 
 # Runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 
 # Install curl for health checks
