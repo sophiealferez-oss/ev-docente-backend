@@ -151,12 +151,16 @@ public class MetaWhatsAppService : IWhatsAppService
         try
         {
             var url = _options.GetMessagesUrl();
-            var content = new StringContent(
+            
+            // Crear request con Authorization header explícito
+            using var httpRequest = new HttpRequestMessage(HttpMethod.Post, url);
+            httpRequest.Content = new StringContent(
                 JsonSerializer.Serialize(request, _jsonOptions),
                 Encoding.UTF8,
                 "application/json");
+            httpRequest.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.AccessToken);
 
-            var response = await _httpClient.PostAsync(url, content, cancellationToken);
+            var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
 
             if (response.IsSuccessStatusCode)
             {
@@ -208,12 +212,16 @@ public class MetaWhatsAppService : IWhatsAppService
         {
             var url = _options.GetMessagesUrl();
             var jsonContent = JsonSerializer.Serialize(request, _jsonOptions);
-            var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-
+            
             _logger.LogInformation("Enviando mensaje a Meta API: {Url}", url);
             _logger.LogInformation("Request JSON: {Json}", jsonContent);
 
-            var response = await _httpClient.PostAsync(url, content, cancellationToken);
+            // Crear request con Authorization header explícito
+            using var httpRequest = new HttpRequestMessage(HttpMethod.Post, url);
+            httpRequest.Content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+            httpRequest.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.AccessToken);
+
+            var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (response.IsSuccessStatusCode)
