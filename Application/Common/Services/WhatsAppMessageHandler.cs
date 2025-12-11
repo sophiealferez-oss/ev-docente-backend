@@ -50,6 +50,36 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
             "Handling message for student {StudentId}, conversation state: {State}",
             student.Id.Value, conversation.State);
 
+        // FUENTE DE VERDAD: Verificar primero el estado de EvaluationSession
+        // Si hay una sesión asociada, verificar si ya está completada
+        if (conversation.CurrentEvaluationSessionId != null)
+        {
+            var session = await _evaluationSessionRepository.GetByIdAsync(
+                conversation.CurrentEvaluationSessionId, 
+                cancellationToken);
+            
+            if (session != null && session.Status == EvaluationSessionStatus.Completed)
+            {
+                // Sincronizar el estado de la conversación
+                if (conversation.State != ConversationState.Completed)
+                {
+                    conversation.Complete();
+                }
+                
+                // Buscar si hay una nueva evaluación pendiente
+                var pendingSession = await _evaluationSessionRepository.GetCurrentSessionForStudent(student.Id);
+                if (pendingSession != null && pendingSession.Status != EvaluationSessionStatus.Completed)
+                {
+                    // Hay una nueva evaluación, resetear y comenzar
+                    conversation.Reset();
+                    return await HandleIdleStateAsync(conversation, student, content, cancellationToken);
+                }
+                
+                return "Ya completaste tu evaluación anterior. ¡Gracias por tu participación!\n\n" +
+                       "Te notificaremos cuando haya una nueva evaluación disponible.";
+            }
+        }
+
         // Verificar comandos globales primero
         if (_commandOptions.IsHelpCommand(content))
         {
@@ -69,7 +99,7 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
             ConversationState.InEvaluation => await HandleInEvaluationStateAsync(conversation, student, content, cancellationToken),
             ConversationState.AwaitingRating => await HandleAwaitingRatingAsync(conversation, student, content, cancellationToken),
             ConversationState.AwaitingText => await HandleAwaitingTextAsync(conversation, student, content, cancellationToken),
-            ConversationState.Completed => HandleCompletedState(conversation),
+            ConversationState.Completed => await HandleCompletedStateAsync(conversation, student, cancellationToken),
             ConversationState.Cancelled => HandleCancelledState(),
             ConversationState.Expired => HandleExpiredState(),
             _ => Error.Failure("WhatsApp.UnknownState", "Estado de conversación desconocido")
@@ -300,9 +330,22 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
         return await GetNextQuestionAsync(conversation, student, session!, cancellationToken);
     }
 
-    private ErrorOr<string> HandleCompletedState(WhatsAppConversation conversation)
+    private async Task<ErrorOr<string>> HandleCompletedStateAsync(
+        WhatsAppConversation conversation,
+        Student student,
+        CancellationToken cancellationToken)
     {
-        return "Ya completaste esta evaluación. ¡Gracias por tu participación!\n\n" +
+        // Buscar si hay una nueva evaluación pendiente (fuente de verdad: EvaluationSession.Status)
+        var pendingSession = await _evaluationSessionRepository.GetCurrentSessionForStudent(student.Id);
+        
+        if (pendingSession != null && pendingSession.Status != EvaluationSessionStatus.Completed)
+        {
+            // Hay una nueva evaluación, resetear la conversación e iniciar
+            conversation.Reset();
+            return await HandleIdleStateAsync(conversation, student, string.Empty, cancellationToken);
+        }
+        
+        return "Ya completaste tu evaluación. ¡Gracias por tu participación!\n\n" +
                "Te notificaremos cuando haya una nueva evaluación disponible.";
     }
 
