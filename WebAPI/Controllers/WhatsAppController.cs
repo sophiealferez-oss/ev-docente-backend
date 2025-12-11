@@ -21,6 +21,7 @@ public class WhatsAppController : BaseController
     private readonly IUnitOfWork _unitOfWork;
     private readonly WhatsAppOptions _options;
     private readonly ILogger<WhatsAppController> _logger;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
 
     public WhatsAppController(
         ISender sender,
@@ -31,7 +32,8 @@ public class WhatsAppController : BaseController
         IStudentRepository studentRepository,
         IUnitOfWork unitOfWork,
         IOptions<WhatsAppOptions> options,
-        ILogger<WhatsAppController> logger)
+        ILogger<WhatsAppController> logger,
+        IServiceScopeFactory serviceScopeFactory)
     {
         _sender = sender;
         _whatsAppService = whatsAppService;
@@ -42,6 +44,7 @@ public class WhatsAppController : BaseController
         _unitOfWork = unitOfWork;
         _options = options.Value;
         _logger = logger;
+        _serviceScopeFactory = serviceScopeFactory;
     }
 
     /// <summary>
@@ -75,16 +78,39 @@ public class WhatsAppController : BaseController
     [HttpPost("webhook")]
     public IActionResult ReceiveWebhook([FromBody] WebhookPayload payload)
     {
-        // Meta espera una respuesta 200 rápida, procesar async después
+        // Meta espera una respuesta 200 rápida, procesar async en un nuevo scope
+        var scopeFactory = _serviceScopeFactory;
+        
         _ = Task.Run(async () =>
         {
+            // Crear un nuevo scope para tener un DbContext fresco
+            using var scope = scopeFactory.CreateScope();
+            var scopedServices = scope.ServiceProvider;
+            
             try
             {
-                await ProcessWebhookPayloadAsync(payload);
+                var messageRepository = scopedServices.GetRequiredService<IWhatsAppMessageRepository>();
+                var conversationRepository = scopedServices.GetRequiredService<IWhatsAppConversationRepository>();
+                var studentRepository = scopedServices.GetRequiredService<IStudentRepository>();
+                var unitOfWork = scopedServices.GetRequiredService<IUnitOfWork>();
+                var whatsAppService = scopedServices.GetRequiredService<IWhatsAppService>();
+                var messageHandler = scopedServices.GetRequiredService<IWhatsAppMessageHandler>();
+                var logger = scopedServices.GetRequiredService<ILogger<WhatsAppController>>();
+
+                await ProcessWebhookPayloadWithScopeAsync(
+                    payload, 
+                    messageRepository, 
+                    conversationRepository, 
+                    studentRepository, 
+                    unitOfWork, 
+                    whatsAppService, 
+                    messageHandler,
+                    logger);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error processing webhook payload");
+                var logger = scopedServices.GetService<ILogger<WhatsAppController>>();
+                logger?.LogError(ex, "Error processing webhook payload");
             }
         });
 
@@ -314,11 +340,22 @@ public class WhatsAppController : BaseController
 
     #region Private Methods
 
-    private async Task ProcessWebhookPayloadAsync(WebhookPayload payload)
+    /// <summary>
+    /// Procesa el webhook usando servicios del scope proporcionado (para background processing)
+    /// </summary>
+    private async Task ProcessWebhookPayloadWithScopeAsync(
+        WebhookPayload payload,
+        IWhatsAppMessageRepository messageRepository,
+        IWhatsAppConversationRepository conversationRepository,
+        IStudentRepository studentRepository,
+        IUnitOfWork unitOfWork,
+        IWhatsAppService whatsAppService,
+        IWhatsAppMessageHandler messageHandler,
+        ILogger logger)
     {
         if (payload.Object != "whatsapp_business_account")
         {
-            _logger.LogWarning("Received non-WhatsApp payload: {Object}", payload.Object);
+            logger.LogWarning("Received non-WhatsApp payload: {Object}", payload.Object);
             return;
         }
 
@@ -334,7 +371,16 @@ public class WhatsAppController : BaseController
                 {
                     foreach (var message in change.Value.Messages)
                     {
-                        await ProcessIncomingMessageAsync(message, change.Value.Contacts?.FirstOrDefault());
+                        await ProcessIncomingMessageWithScopeAsync(
+                            message, 
+                            change.Value.Contacts?.FirstOrDefault(),
+                            messageRepository,
+                            conversationRepository,
+                            studentRepository,
+                            unitOfWork,
+                            whatsAppService,
+                            messageHandler,
+                            logger);
                     }
                 }
 
@@ -343,23 +389,36 @@ public class WhatsAppController : BaseController
                 {
                     foreach (var status in change.Value.Statuses)
                     {
-                        await ProcessStatusUpdateAsync(status);
+                        await ProcessStatusUpdateWithScopeAsync(
+                            status,
+                            messageRepository,
+                            unitOfWork,
+                            logger);
                     }
                 }
             }
         }
     }
 
-    private async Task ProcessIncomingMessageAsync(WebhookMessage message, WebhookContact? contact)
+    private async Task ProcessIncomingMessageWithScopeAsync(
+        WebhookMessage message, 
+        WebhookContact? contact,
+        IWhatsAppMessageRepository messageRepository,
+        IWhatsAppConversationRepository conversationRepository,
+        IStudentRepository studentRepository,
+        IUnitOfWork unitOfWork,
+        IWhatsAppService whatsAppService,
+        IWhatsAppMessageHandler messageHandler,
+        ILogger logger)
     {
-        _logger.LogInformation(
+        logger.LogInformation(
             "Incoming message from {From} - Type: {Type} - ID: {Id}",
             message.From, message.Type, message.Id);
 
         // Verificar idempotencia
-        if (await _messageRepository.ExistsByMetaMessageIdAsync(message.Id))
+        if (await messageRepository.ExistsByMetaMessageIdAsync(message.Id))
         {
-            _logger.LogWarning("Duplicate message received: {MessageId}", message.Id);
+            logger.LogWarning("Duplicate message received: {MessageId}", message.Id);
             return;
         }
 
@@ -368,7 +427,7 @@ public class WhatsAppController : BaseController
         var messageType = ParseMessageType(message.Type);
 
         // Buscar estudiante por teléfono
-        var student = await _studentRepository.GetByPhoneNumber(message.From);
+        var student = await studentRepository.GetByPhoneNumber(message.From);
 
         // Crear registro del mensaje entrante
         var whatsappMessage = WhatsAppMessage.CreateInbound(
@@ -378,26 +437,40 @@ public class WhatsAppController : BaseController
             content,
             student?.Id);
 
-        _messageRepository.Add(whatsappMessage);
+        messageRepository.Add(whatsappMessage);
 
         // Obtener o crear conversación
-        var conversation = await _conversationRepository.GetOrCreateAsync(message.From, student?.Id);
+        var conversation = await conversationRepository.GetOrCreateAsync(message.From, student?.Id);
         conversation.UpdateLastMessage();
 
-        await _unitOfWork.SaveChangesAsync();
+        await unitOfWork.SaveChangesAsync();
 
         // Marcar como leído
-        await _whatsAppService.MarkMessageAsReadAsync(message.Id);
+        await whatsAppService.MarkMessageAsReadAsync(message.Id);
 
         // Procesar flujo de conversación
-        await ProcessConversationFlowAsync(conversation, student, content, messageType);
+        await ProcessConversationFlowWithScopeAsync(
+            conversation, 
+            student, 
+            content, 
+            messageType,
+            messageRepository,
+            unitOfWork,
+            whatsAppService,
+            messageHandler,
+            logger);
     }
 
-    private async Task ProcessConversationFlowAsync(
+    private async Task ProcessConversationFlowWithScopeAsync(
         WhatsAppConversation conversation,
         Student? student,
         string content,
-        MessageType messageType)
+        MessageType messageType,
+        IWhatsAppMessageRepository messageRepository,
+        IUnitOfWork unitOfWork,
+        IWhatsAppService whatsAppService,
+        IWhatsAppMessageHandler messageHandler,
+        ILogger logger)
     {
         string responseMessage;
 
@@ -408,7 +481,7 @@ public class WhatsAppController : BaseController
         else
         {
             // Usar el handler para procesar el mensaje y obtener la respuesta
-            var result = await _messageHandler.HandleIncomingMessageAsync(
+            var result = await messageHandler.HandleIncomingMessageAsync(
                 conversation,
                 student,
                 content,
@@ -416,7 +489,7 @@ public class WhatsAppController : BaseController
 
             if (result.IsError)
             {
-                _logger.LogError("Error processing message flow: {Errors}",
+                logger.LogError("Error processing message flow: {Errors}",
                     string.Join(", ", result.Errors.Select(e => e.Description)));
                 responseMessage = "Ocurrió un error al procesar tu mensaje. Por favor, intenta de nuevo.";
             }
@@ -426,15 +499,15 @@ public class WhatsAppController : BaseController
             }
 
             // Guardar cambios de la conversación (estado actualizado por el handler)
-            await _unitOfWork.SaveChangesAsync();
+            await unitOfWork.SaveChangesAsync();
         }
 
         // Enviar la respuesta al usuario
-        var sendResult = await _whatsAppService.SendTextMessageAsync(conversation.PhoneNumber, responseMessage);
+        var sendResult = await whatsAppService.SendTextMessageAsync(conversation.PhoneNumber, responseMessage);
 
         if (sendResult.IsError)
         {
-            _logger.LogError("Error sending response: {Errors}",
+            logger.LogError("Error sending response: {Errors}",
                 string.Join(", ", sendResult.Errors.Select(e => e.Description)));
         }
         else
@@ -451,21 +524,25 @@ public class WhatsAppController : BaseController
             // Marcar como enviado con el ID de Meta
             outboundMessage.MarkAsSent(sendResult.Value);
 
-            _messageRepository.Add(outboundMessage);
-            await _unitOfWork.SaveChangesAsync();
+            messageRepository.Add(outboundMessage);
+            await unitOfWork.SaveChangesAsync();
         }
     }
 
-    private async Task ProcessStatusUpdateAsync(WebhookStatus status)
+    private async Task ProcessStatusUpdateWithScopeAsync(
+        WebhookStatus status,
+        IWhatsAppMessageRepository messageRepository,
+        IUnitOfWork unitOfWork,
+        ILogger logger)
     {
-        _logger.LogDebug(
+        logger.LogDebug(
             "Status update for message {MessageId}: {Status}",
             status.Id, status.Status);
 
-        var message = await _messageRepository.GetByMetaMessageIdAsync(status.Id);
+        var message = await messageRepository.GetByMetaMessageIdAsync(status.Id);
         if (message == null)
         {
-            _logger.LogWarning("Status update for unknown message: {MessageId}", status.Id);
+            logger.LogDebug("Status update for unknown message: {MessageId}", status.Id);
             return;
         }
 
@@ -484,14 +561,21 @@ public class WhatsAppController : BaseController
                 var errorCode = status.Errors?.FirstOrDefault()?.Code.ToString() ?? "UNKNOWN";
                 var errorMessage = status.Errors?.FirstOrDefault()?.Title ?? "Error desconocido";
                 message.MarkAsFailed(errorCode, errorMessage);
-                _logger.LogError(
+                logger.LogError(
                     "Message {MessageId} failed: {ErrorCode} - {ErrorMessage}",
                     status.Id, errorCode, errorMessage);
                 break;
         }
 
-        await _unitOfWork.SaveChangesAsync();
+        await unitOfWork.SaveChangesAsync();
     }
+
+    // Métodos legacy (ya no se usan, pero se mantienen por compatibilidad)
+    private async Task ProcessWebhookPayloadAsync(WebhookPayload payload) => 
+        await Task.CompletedTask;
+
+    private async Task ProcessStatusUpdateAsync(WebhookStatus status) => 
+        await Task.CompletedTask;
 
     private static string ExtractMessageContent(WebhookMessage message)
     {
