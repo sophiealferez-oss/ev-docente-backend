@@ -21,9 +21,10 @@ public class CutUpdatedEventHandler : INotificationHandler<CutUpdatedDomainEvent
         try
         {
             // Registrar métricas de actualización de corte
-            _logger.LogInformation("Cut updated: ID {CutId} for subject {SubjectId}", 
-                notification.Id, 
-                notification.SubjectId);
+            _logger.LogInformation("Cut updated: ID {CutId} for ModuleSubject {ModuleSubjectId}, number {CutNumber}", 
+                notification.CutId, 
+                notification.ModuleSubjectId,
+                notification.CutNumber);
 
             // Aquí podríamos implementar lógica adicional como:
             // - Verificar impacto en sesiones de evaluación activas
@@ -38,7 +39,7 @@ public class CutUpdatedEventHandler : INotificationHandler<CutUpdatedDomainEvent
         catch (Exception ex)
         {
             stopwatch.Stop();
-            _logger.LogError(ex, "Error processing CutUpdatedDomainEvent for ID {CutId}", notification.Id);
+            _logger.LogError(ex, "Error processing CutUpdatedDomainEvent for ID {CutId}", notification.CutId);
             return Task.CompletedTask;
         }
     }

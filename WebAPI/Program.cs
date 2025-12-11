@@ -1,7 +1,9 @@
 using Application;
 using Infrastructure;
 using Infrastructure.Persistence;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
 using WebAPI.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -55,6 +57,54 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<EvaluacionDocenteDbContext>("database");
 
+// Rate Limiting configuration
+builder.Services.AddRateLimiter(options =>
+{
+    // Global rate limit: 100 requests per minute per IP
+    options.AddFixedWindowLimiter("global", limiterOptions =>
+    {
+        limiterOptions.PermitLimit = 100;
+        limiterOptions.Window = TimeSpan.FromMinutes(1);
+        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiterOptions.QueueLimit = 10;
+    });
+
+    // More restrictive limit for ChatGPT endpoints: 10 requests per minute per IP
+    options.AddFixedWindowLimiter("chatgpt", limiterOptions =>
+    {
+        limiterOptions.PermitLimit = 10;
+        limiterOptions.Window = TimeSpan.FromMinutes(1);
+        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiterOptions.QueueLimit = 2;
+    });
+
+    // Response when rate limit is exceeded
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            error = "Demasiadas solicitudes. Por favor, espere un momento antes de intentar de nuevo.",
+            retryAfterSeconds = 60
+        }, cancellationToken);
+    };
+
+    // Use IP address as the partition key
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        var ipAddress = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(ipAddress, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 100,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 10
+        });
+    });
+});
+
 // CORS configuration - supports environment variable CORS_ALLOWED_ORIGINS (comma-separated)
 string[] allowedOrigins;
 if (!string.IsNullOrEmpty(corsAllowedOrigins))
@@ -73,8 +123,8 @@ builder.Services.AddCors(options =>
         policy =>
         {
             policy.WithOrigins(allowedOrigins)
-                  .AllowAnyHeader()
-                  .AllowAnyMethod();
+                  .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "Accept")
+                  .WithMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS");
         });
 });
 
@@ -117,6 +167,9 @@ if (useHttpsRedirection)
 }
 
 app.UseCors("AllowedOrigins");
+
+// Rate limiting middleware
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

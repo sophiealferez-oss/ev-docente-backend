@@ -11,6 +11,7 @@ using Domain.Entities.EvaluationSessions;
 using Domain.Entities.CustomQuestions;
 using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 
 namespace Infrastructure.Services;
 
@@ -23,6 +24,13 @@ public class OpenAIService : IOpenAIService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<OpenAIService> _logger;
     private readonly ConcurrentDictionary<string, CachedResponse> _responseCache = new();
+    
+    // Configuraciones cacheadas para evitar lecturas repetidas
+    private readonly string _apiKey;
+    private readonly string _model;
+    private readonly string _baseUrl;
+    private readonly int _cacheMinutes;
+    private const int MaxCacheSize = 1000; // Límite máximo de entradas en cache
 
     public OpenAIService(
         HttpClient httpClient,
@@ -38,42 +46,103 @@ public class OpenAIService : IOpenAIService
         _evaluationSessionRepository = evaluationSessionRepository;
         _unitOfWork = unitOfWork;
         _logger = logger;
+        
+        // Cargar configuraciones una sola vez en el constructor
+        _apiKey = configuration["OpenAISettings:ApiKey"] ?? string.Empty;
+        _model = configuration["OpenAISettings:Model"] ?? "gpt-4o-mini";
+        _baseUrl = configuration["OpenAISettings:BaseUrl"] ?? "https://api.openai.com/v1/chat/completions";
+        _cacheMinutes = configuration.GetValue<int>("OpenAISettings:CacheMinutes", 30);
+        
+        // Configurar el Authorization header una sola vez (thread-safe en el constructor)
+        if (!string.IsNullOrEmpty(_apiKey))
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+        }
+    }
+    
+    /// <summary>
+    /// Genera una clave de cache determinista usando SHA256 en lugar de GetHashCode
+    /// para evitar colisiones y garantizar consistencia entre ejecuciones.
+    /// </summary>
+    private static string GenerateCacheKey(string taskType, string taskDescription, string userPrompt)
+    {
+        var input = $"{taskType}_{taskDescription}_{userPrompt}";
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(input));
+        return Convert.ToHexString(bytes)[..32]; // Primeros 32 caracteres del hash
+    }
+    
+    /// <summary>
+    /// Limpia entradas de cache expiradas o excedentes para prevenir memory leaks.
+    /// </summary>
+    private void CleanupCacheIfNeeded()
+    {
+        // Si el cache excede el límite, eliminar las entradas más antiguas
+        if (_responseCache.Count > MaxCacheSize)
+        {
+            var expiredKeys = _responseCache
+                .Where(kvp => DateTime.UtcNow.Subtract(kvp.Value.Timestamp).TotalMinutes > _cacheMinutes)
+                .Select(kvp => kvp.Key)
+                .ToList();
+            
+            foreach (var key in expiredKeys)
+            {
+                _responseCache.TryRemove(key, out _);
+            }
+            
+            // Si aún excede el límite, eliminar las más antiguas hasta cumplir
+            if (_responseCache.Count > MaxCacheSize)
+            {
+                var oldestKeys = _responseCache
+                    .OrderBy(kvp => kvp.Value.Timestamp)
+                    .Take(_responseCache.Count - MaxCacheSize + 100) // Eliminar 100 extra para no limpiar constantemente
+                    .Select(kvp => kvp.Key)
+                    .ToList();
+                
+                foreach (var key in oldestKeys)
+                {
+                    _responseCache.TryRemove(key, out _);
+                }
+            }
+        }
     }
 
     private async Task<string> GetChatGptResponse(string taskDescription, string userPrompt, EvaluationSessionId evaluationSessionId, CustomQuestionId? customQuestionId, string taskType)
     {
-        // Crear una clave para la cache basada en el contenido
-        var cacheKey = $"{taskType}_{taskDescription}_{userPrompt}".GetHashCode().ToString();
+        // Limpiar cache si es necesario para prevenir memory leaks
+        CleanupCacheIfNeeded();
+        
+        // Crear una clave de cache determinista usando SHA256
+        var cacheKey = GenerateCacheKey(taskType, taskDescription, userPrompt);
 
         // Intentar obtener de la cache primero
         if (_responseCache.TryGetValue(cacheKey, out var cached))
         {
-            if (DateTime.UtcNow.Subtract(cached.Timestamp).TotalMinutes < 30) // Cache válida por 30 minutos
+            if (DateTime.UtcNow.Subtract(cached.Timestamp).TotalMinutes < _cacheMinutes)
             {
                 _logger.LogDebug("Using cached response for key {CacheKey}", cacheKey);
                 return cached.Response;
             }
+            // Remover entrada expirada
+            _responseCache.TryRemove(cacheKey, out _);
         }
 
-        var apiKey = _configuration["OpenAISettings:ApiKey"];
-        if (string.IsNullOrEmpty(apiKey))
+        if (string.IsNullOrEmpty(_apiKey))
         {
             _logger.LogError("OpenAI API Key not configured");
             return "Error: API Key not configured.";
         }
 
-        var model = _configuration["OpenAISettings:Model"];
-        if (string.IsNullOrEmpty(model))
+        if (string.IsNullOrEmpty(_model))
         {
             _logger.LogError("OpenAI Model not configured");
             return "Error: Model not configured.";
         }
 
-        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        // No modificar headers aquí - ya están configurados en el constructor (thread-safe)
 
         var requestBody = new CustomOpenAIRequest
         {
-            Model = model,
+            Model = _model,
             Messages = new List<CustomMessage>
             {
                 new() { Role = "system", Content = "Actúa como un Asistente de IA experto en pedagogía y análisis de datos para una evaluación docente universitaria. Tu comportamiento es el de un servicio automatizado: preciso, consistente y sin adornos. No conversas. Tu respuesta debe ser siempre procesable por una máquina." },
@@ -87,7 +156,7 @@ public class OpenAIService : IOpenAIService
             var json = JsonSerializer.Serialize(requestBody, new JsonSerializerOptions());
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var response = await _httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
+            var response = await _httpClient.PostAsync(_baseUrl, content);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -104,7 +173,17 @@ public class OpenAIService : IOpenAIService
             }
 
             var result = await response.Content.ReadFromJsonAsync<CustomOpenAIResponse>();
+            var responseContent = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "No response.";
 
+            // Almacenar en cache para respuestas frecuentes ANTES de guardar en BD
+            if (!string.IsNullOrWhiteSpace(responseContent) && !responseContent.StartsWith("Error:"))
+            {
+                _responseCache[cacheKey] = new CachedResponse(responseContent, DateTime.UtcNow);
+            }
+
+            // Logging de uso de IA se hace DESPUÉS de obtener la respuesta exitosa
+            // El guardado en BD se delega al handler que llama a este servicio
+            // para mantener la transaccionalidad correcta
             if (result?.Usage != null)
             {
                 // Validate that evaluationSessionId exists in database before creating AiUsageLog
@@ -134,6 +213,10 @@ public class OpenAIService : IOpenAIService
 
                     // Update total tokens for the evaluation session
                     session.AddTokens(log.TotalTokens);
+                    
+                    // Nota: El SaveChangesAsync se ejecuta aquí pero idealmente debería
+                    // manejarse en el handler para mantener transaccionalidad
+                    await _unitOfWork.SaveChangesAsync();
                 }
                 else
                 {
@@ -141,16 +224,6 @@ public class OpenAIService : IOpenAIService
                     _logger.LogWarning("EvaluationSessionId {EvaluationSessionId} does not exist in database, skipping AI usage log creation",
                         evaluationSessionId?.Value);
                 }
-
-                await _unitOfWork.SaveChangesAsync();
-            }
-
-            var responseContent = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "No response.";
-
-            // Almacenar en cache para respuestas frecuentes
-            if (!string.IsNullOrWhiteSpace(responseContent))
-            {
-                _responseCache[cacheKey] = new CachedResponse(responseContent, DateTime.UtcNow);
             }
 
             return responseContent;
@@ -182,38 +255,41 @@ public class OpenAIService : IOpenAIService
 
     private async Task<(string response, int totalTokensUsed)> GetChatGptResponseWithTokens(string taskDescription, string userPrompt, EvaluationSessionId evaluationSessionId, CustomQuestionId? customQuestionId, string taskType)
     {
-        // Crear una clave para la cache basada en el contenido
-        var cacheKey = $"{taskType}_{taskDescription}_{userPrompt}".GetHashCode().ToString();
+        // Limpiar cache si es necesario para prevenir memory leaks
+        CleanupCacheIfNeeded();
+        
+        // Crear una clave de cache determinista usando SHA256
+        var cacheKey = GenerateCacheKey(taskType, taskDescription, userPrompt);
 
         // Intentar obtener de la cache primero
         if (_responseCache.TryGetValue(cacheKey, out var cached))
         {
-            if (DateTime.UtcNow.Subtract(cached.Timestamp).TotalMinutes < 30) // Cache válida por 30 minutos
+            if (DateTime.UtcNow.Subtract(cached.Timestamp).TotalMinutes < _cacheMinutes)
             {
                 _logger.LogDebug("Using cached response for key {CacheKey}", cacheKey);
                 return (cached.Response, 0); // No hay tokens en cache
             }
+            // Remover entrada expirada
+            _responseCache.TryRemove(cacheKey, out _);
         }
 
-        var apiKey = _configuration["OpenAISettings:ApiKey"];
-        if (string.IsNullOrEmpty(apiKey))
+        if (string.IsNullOrEmpty(_apiKey))
         {
             _logger.LogError("OpenAI API Key not configured");
             return ("Error: API Key not configured.", 0);
         }
 
-        var model = _configuration["OpenAISettings:Model"];
-        if (string.IsNullOrEmpty(model))
+        if (string.IsNullOrEmpty(_model))
         {
             _logger.LogError("OpenAI Model not configured");
             return ("Error: Model not configured.", 0);
         }
 
-        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        // No modificar headers aquí - ya están configurados en el constructor (thread-safe)
 
         var requestBody = new CustomOpenAIRequest
         {
-            Model = model,
+            Model = _model,
             Messages = new List<CustomMessage>
             {
                 new() { Role = "system", Content = "Actúa como un Asistente de IA experto en pedagogía y análisis de datos para una evaluación docente universitaria. Tu comportamiento es el de un servicio automatizado: preciso, consistente y sin adornos. No conversas. Tu respuesta debe ser siempre procesable por una máquina." },
@@ -227,7 +303,7 @@ public class OpenAIService : IOpenAIService
             var json = JsonSerializer.Serialize(requestBody, new JsonSerializerOptions());
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var response = await _httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
+            var response = await _httpClient.PostAsync(_baseUrl, content);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -244,6 +320,14 @@ public class OpenAIService : IOpenAIService
             }
 
             var result = await response.Content.ReadFromJsonAsync<CustomOpenAIResponse>();
+            var responseContent = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "No response.";
+            var totalTokens = result?.Usage?.TotalTokens ?? 0;
+
+            // Almacenar en cache para respuestas frecuentes ANTES de guardar en BD
+            if (!string.IsNullOrWhiteSpace(responseContent) && !responseContent.StartsWith("Error:"))
+            {
+                _responseCache[cacheKey] = new CachedResponse(responseContent, DateTime.UtcNow);
+            }
 
             if (result?.Usage != null)
             {
@@ -274,6 +358,8 @@ public class OpenAIService : IOpenAIService
 
                     // Update total tokens for the evaluation session
                     session.AddTokens(log.TotalTokens);
+                    
+                    await _unitOfWork.SaveChangesAsync();
                 }
                 else
                 {
@@ -281,30 +367,9 @@ public class OpenAIService : IOpenAIService
                     _logger.LogWarning("EvaluationSessionId {EvaluationSessionId} does not exist in database, skipping AI usage log creation",
                         evaluationSessionId?.Value);
                 }
-
-                await _unitOfWork.SaveChangesAsync();
-
-                var responseContent = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "No response.";
-
-                // Almacenar en cache para respuestas frecuentes
-                if (!string.IsNullOrWhiteSpace(responseContent))
-                {
-                    _responseCache[cacheKey] = new CachedResponse(responseContent, DateTime.UtcNow);
-                }
-
-                var totalTokens = result?.Usage?.TotalTokens ?? 0;
-                return (responseContent, totalTokens);
             }
 
-            var responseContent2 = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "No response.";
-
-            // Almacenar en cache para respuestas frecuentes
-            if (!string.IsNullOrWhiteSpace(responseContent2))
-            {
-                _responseCache[cacheKey] = new CachedResponse(responseContent2, DateTime.UtcNow);
-            }
-
-            return (responseContent2, 0); // No se encontraron datos de uso
+            return (responseContent, totalTokens);
         }
         catch (OperationCanceledException ex)
         {

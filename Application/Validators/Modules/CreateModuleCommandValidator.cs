@@ -8,7 +8,12 @@ public class CreateModuleCommandValidator : AbstractValidator<CreateModuleComman
 {
     public CreateModuleCommandValidator()
     {
-        RuleFor(x => x.PeriodId).NotEmpty();
-        RuleFor(x => x.ModuleNumber).NotEmpty().GreaterThan(0);
+        RuleFor(x => x.PeriodId)
+            .NotEmpty()
+            .WithMessage("El PeriodId es requerido");
+        
+        RuleFor(x => x.ModuleNumber)
+            .InclusiveBetween(1, 3)
+            .WithMessage("El número de módulo debe estar entre 1 y 3");
     }
 }

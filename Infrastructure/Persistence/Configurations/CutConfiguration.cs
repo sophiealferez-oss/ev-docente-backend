@@ -23,6 +23,13 @@ public class CutConfiguration : IEntityTypeConfiguration<Cut>
 
         builder.Property(c => c.CutNumber).IsRequired().HasColumnName("cut_number");
         builder.Property(c => c.DurationInDays).IsRequired().HasDefaultValue(7).HasColumnName("duration_in_days");
+        
+        // Status and date fields with snake_case naming
+        builder.Property(c => c.Status).HasColumnName("status");
+        builder.Property(c => c.ActiveFrom).HasColumnName("active_from");
+        builder.Property(c => c.ActiveUntil).HasColumnName("active_until");
+        builder.Property(c => c.ActivatedAt).HasColumnName("activated_at");
+        builder.Property(c => c.FinalizedAt).HasColumnName("finalized_at");
 
         builder.HasIndex(c => new { c.ModuleSubjectId, c.CutNumber }).IsUnique();
 
@@ -35,5 +42,13 @@ public class CutConfiguration : IEntityTypeConfiguration<Cut>
             .WithMany()
             .HasForeignKey(c => c.ModuleSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Índice en Status para GetActiveCutAsync()
+        builder.HasIndex(c => c.Status)
+            .HasDatabaseName("IX_Cut_Status");
+
+        // Índice compuesto para búsquedas frecuentes por ModuleSubject y Status
+        builder.HasIndex(c => new { c.ModuleSubjectId, c.Status })
+            .HasDatabaseName("IX_Cut_ModuleSubject_Status");
     }
 }

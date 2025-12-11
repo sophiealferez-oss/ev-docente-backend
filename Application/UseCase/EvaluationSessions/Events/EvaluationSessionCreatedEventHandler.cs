@@ -22,11 +22,11 @@ public class EvaluationSessionCreatedEventHandler : INotificationHandler<Evaluat
         try
         {
             // Registrar métricas de negocio
-            _logger.LogInformation("New evaluation session created: ID {SessionId}, Student {StudentId}, Professor {ProfessorId}, Subject {SubjectId}",
+            _logger.LogInformation("New evaluation session created: ID {SessionId}, Student {StudentId}, Professor {ProfessorId}, ModuleSubject {ModuleSubjectId}",
                 notification.EvaluationSessionId,
                 notification.StudentId,
                 notification.ProfessorId,
-                notification.SubjectId);
+                notification.ModuleSubjectId);
 
             // Aquí podríamos implementar lógica adicional como:
             // - Enviar notificaciones al estudiante sobre la nueva sesión

@@ -51,9 +51,10 @@ public class CreateProgramCommandHandler : IRequestHandler<CreateProgramCommand,
         );
 
         _programRepository.Add(program);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         // Crear automáticamente los períodos si se especificó un número total de períodos
+        // Todas las entidades se agregan al contexto y se guardan en UNA sola transacción
+        // para garantizar atomicidad (todo se guarda o nada se guarda)
         if (request.TotalPeriods > 0)
         {
             for (int periodNumber = 1; periodNumber <= request.TotalPeriods; periodNumber++)
@@ -65,7 +66,6 @@ public class CreateProgramCommandHandler : IRequestHandler<CreateProgramCommand,
                 );
 
                 _periodRepository.Add(period);
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
 
                 // Crear automáticamente 3 módulos para cada período
                 for (int moduleNumber = 1; moduleNumber <= 3; moduleNumber++)
@@ -78,10 +78,11 @@ public class CreateProgramCommandHandler : IRequestHandler<CreateProgramCommand,
 
                     _moduleRepository.Add(module);
                 }
-
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
             }
         }
+
+        // Un solo SaveChangesAsync para toda la operación - garantiza atomicidad
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return program.Id.Value;
     }

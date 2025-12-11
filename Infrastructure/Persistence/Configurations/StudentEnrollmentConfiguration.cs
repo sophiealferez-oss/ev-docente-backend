@@ -70,5 +70,13 @@ public class StudentEnrollmentConfiguration : IEntityTypeConfiguration<StudentEn
             .WithMany()
             .HasForeignKey(se => se.ModuleSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Índice compuesto para búsquedas frecuentes por Student y ModuleSubject
+        builder.HasIndex(se => new { se.StudentId, se.ModuleSubjectId })
+            .HasDatabaseName("IX_StudentEnroll_Student_ModuleSubject");
+
+        // Valor por defecto para IsDeleted
+        builder.Property(se => se.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
+        builder.Property(se => se.DeletedAt).HasColumnName("deleted_at");
     }
 }

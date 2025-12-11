@@ -22,10 +22,16 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             value => new ShiftId(value)).HasColumnName("id_shift");
 
         builder.Property(s => s.Document).HasColumnName("document");
-        builder.HasIndex(s => s.Document).IsUnique();
+        builder.HasIndex(s => s.Document)
+            .IsUnique()
+            .HasFilter("\"is_deleted\" = false")
+            .HasDatabaseName("IX_Student_Document_Unique");
 
         builder.Property(s => s.PhoneNumber).HasColumnName("phone_number");
-        builder.HasIndex(s => s.PhoneNumber).IsUnique();
+        builder.HasIndex(s => s.PhoneNumber)
+            .IsUnique()
+            .HasFilter("\"is_deleted\" = false")
+            .HasDatabaseName("IX_Student_PhoneNumber_Unique");
         
         builder.Property(s => s.FullName).HasColumnName("full_name");
         builder.Property(s => s.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");

@@ -8,7 +8,12 @@ public class CreateCutCommandValidator : AbstractValidator<CreateCutCommand>
 {
     public CreateCutCommandValidator()
     {
-        RuleFor(x => x.ModuleSubjectId).NotEmpty();
-        RuleFor(x => x.CutNumber).NotEmpty().GreaterThan(0);
+        RuleFor(x => x.ModuleSubjectId)
+            .NotEmpty()
+            .WithMessage("El ModuleSubjectId es requerido");
+        
+        RuleFor(x => x.CutNumber)
+            .InclusiveBetween(1, 3)
+            .WithMessage("El número de corte debe estar entre 1 y 3");
     }
 }

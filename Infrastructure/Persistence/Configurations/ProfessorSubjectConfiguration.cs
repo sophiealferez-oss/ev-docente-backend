@@ -26,10 +26,14 @@ public class ProfessorSubjectConfiguration : IEntityTypeConfiguration<ProfessorS
             moduleSubjectId => moduleSubjectId.Value,
             value => new ModuleSubjectId(value)).HasColumnName("id_module_subject");
 
-        // Índice no único para permitir duplicados (máximo 2 activos controlado por lógica de negocio)
-        builder.HasIndex(ps => new { ps.ProfessorId, ps.ModuleSubjectId });
+        // Índice único con filtro de soft delete para prevenir duplicados en registros activos
+        builder.HasIndex(ps => new { ps.ProfessorId, ps.ModuleSubjectId })
+            .IsUnique()
+            .HasFilter("\"is_deleted\" = false")
+            .HasDatabaseName("IX_ProfSubject_Professor_ModuleSubject_Unique");
 
         builder.Property(ps => ps.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
+        builder.Property(ps => ps.DeletedAt).HasColumnName("deleted_at");
         builder.Property(ps => ps.CreatedAt).HasColumnName("created_at");
 
         builder.HasOne(ps => ps.Professor)

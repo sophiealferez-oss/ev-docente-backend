@@ -8,7 +8,7 @@ namespace Domain.Specifications.Periods;
 public class PeriodByProgramIdAndPeriodNumberSpecification : BaseSpecification<Period>
 {
     public PeriodByProgramIdAndPeriodNumberSpecification(ProgramId programId, int periodNumber)
-        : base(p => p.ProgramId == programId && p.PeriodNumber == periodNumber)
+        : base(p => p.ProgramId == programId && p.PeriodNumber == periodNumber && !p.IsDeleted)
     {
     }
 }

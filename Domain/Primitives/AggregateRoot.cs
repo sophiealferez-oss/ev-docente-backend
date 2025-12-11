@@ -22,5 +22,9 @@ public abstract class AggregateRoot<TId> : IHasDomainEvents
     protected void AddDomainEvent(DomainEvent domainEvent) => _domainEvents.Add(domainEvent);
     public void ClearDomainEvents() => _domainEvents.Clear();
 
-    public TId Id { get; set; }
+    /// <summary>
+    /// Identificador único de la entidad. El setter es protected para permitir
+    /// que EF Core hidrate la entidad, pero previene modificaciones externas.
+    /// </summary>
+    public TId Id { get; protected set; }
 }

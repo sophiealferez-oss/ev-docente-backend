@@ -30,10 +30,17 @@ public class CustomQuestionAnswerConfiguration : IEntityTypeConfiguration<Custom
         builder.Property(cqa => cqa.StudentAnswer).HasConversion<StudentAnswerTextConverter>().HasColumnName("student_answer");
         builder.Property(cqa => cqa.AnsweredAt).HasColumnName("answered_at");
         builder.Property(cqa => cqa.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
+        builder.Property(cqa => cqa.DeletedAt).HasColumnName("deleted_at");
 
         builder.HasOne(cqa => cqa.CustomQuestion)
             .WithMany()
             .HasForeignKey(cqa => cqa.CustomQuestionId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Constraint único para prevenir respuestas duplicadas a preguntas personalizadas
+        builder.HasIndex(cqa => new { cqa.EvaluationSessionId, cqa.CustomQuestionId })
+            .IsUnique()
+            .HasFilter("\"is_deleted\" = false")
+            .HasDatabaseName("IX_CustomQuestionAnswer_Session_Question_Unique");
     }
 }

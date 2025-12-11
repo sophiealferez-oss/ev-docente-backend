@@ -12,6 +12,7 @@ using Domain.Entities.BaseQuestionAnswers;
 using Domain.Entities.CustomQuestionAnswers;
 using Domain.Entities.CustomQuestions;
 using Domain.ValueObjects;
+using Domain.DomainEvents.EvaluationSession;
 using ErrorOr;
 using Domain.DomainErrors;
 
@@ -123,6 +124,13 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
             moduleId,
             moduleSubjectId,
             professorId);
+
+        // Emitir evento de dominio
+        evaluationSession.AddDomainEvent(new EvaluationSessionCreatedDomainEvent(
+            id,
+            studentId.Value,
+            professorId.Value,
+            moduleSubjectId.Value));
 
         return evaluationSession;
     }

@@ -50,4 +50,14 @@ public class ModuleSubjectRepository : Repository<ModuleSubject, ModuleSubjectId
             .Distinct()
             .CountAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<ModuleSubject>> GetByModuleIdAsync(ModuleId moduleId, CancellationToken cancellationToken = default)
+    {
+        return await DbContext.ModuleSubjects
+            .Include(ms => ms.Subject)
+            .Include(ms => ms.Module)
+            .Where(ms => ms.ModuleId == moduleId && !ms.IsDeleted)
+            .OrderBy(ms => ms.SubjectNumber)
+            .ToListAsync(cancellationToken);
+    }
 }

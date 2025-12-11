@@ -1,11 +1,13 @@
 using Application.UseCase.ChatGPT.EvaluateAnswer;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace WebAPI.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting("chatgpt")]
 public class ChatGptController : BaseController
 {
     private readonly ISender _sender;

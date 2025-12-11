@@ -18,6 +18,10 @@ using System.Threading.Tasks;
 
 namespace WebAPI.Controllers;
 
+/// <summary>
+/// Controller de debug para diagnóstico de SubjectSummaries.
+/// SOLO disponible en ambiente de desarrollo.
+/// </summary>
 [Route("api/[controller]")]
 [ApiController]
 public class SubjectSummaryDebugController : ControllerBase
@@ -26,17 +30,20 @@ public class SubjectSummaryDebugController : ControllerBase
     private readonly ISubjectSummaryRepository _subjectSummaryRepository;
     private readonly ICutRepository _cutRepository;
     private readonly IEvaluationSessionRepository _evaluationSessionRepository;
+    private readonly IWebHostEnvironment _environment;
 
     public SubjectSummaryDebugController(
         ICutSummaryRepository cutSummaryRepository,
         ISubjectSummaryRepository subjectSummaryRepository,
         ICutRepository cutRepository,
-        IEvaluationSessionRepository evaluationSessionRepository)
+        IEvaluationSessionRepository evaluationSessionRepository,
+        IWebHostEnvironment environment)
     {
         _cutSummaryRepository = cutSummaryRepository;
         _subjectSummaryRepository = subjectSummaryRepository;
         _cutRepository = cutRepository;
         _evaluationSessionRepository = evaluationSessionRepository;
+        _environment = environment;
     }
 
     [HttpGet("debug-modulesubject/{moduleSubjectId}")]
@@ -44,6 +51,12 @@ public class SubjectSummaryDebugController : ControllerBase
         Guid moduleSubjectId,
         CancellationToken cancellationToken = default)
     {
+        // Only allow in Development environment
+        if (!_environment.IsDevelopment())
+        {
+            return NotFound(new { error = "Este endpoint solo está disponible en ambiente de desarrollo." });
+        }
+
         var moduleSubjectIdTyped = new ModuleSubjectId(moduleSubjectId);
 
         var allCutSummaries = _cutSummaryRepository.GetAll().ToList();

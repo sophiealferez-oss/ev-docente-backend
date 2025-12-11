@@ -1,4 +1,5 @@
-using System.Reflection; 
+using System.Reflection;
+using Application.Common.Services;
 
 namespace Application;
 
@@ -13,6 +14,11 @@ public static class DependencyInjection
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(UnitOfWorkBehavior<,>));
 
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+
+        // Register Application Services
+        services.AddScoped<IEvaluationSummaryService, EvaluationSummaryService>();
+        services.AddScoped<ICustomQuestionGeneratorService, CustomQuestionGeneratorService>();
+        services.AddScoped<IEvaluationFlowService, EvaluationFlowService>();
 
         return services;
     }

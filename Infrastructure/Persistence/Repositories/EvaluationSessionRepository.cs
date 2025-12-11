@@ -61,6 +61,7 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
     public async Task<IEnumerable<EvaluationSession>> GetScheduledSessions(DateTime? fromDate = null)
     {
         var query = DbContext.Set<EvaluationSession>()
+            .AsSplitQuery()
             .Where(es => es.ScheduledDateTime != null && !es.IsDeleted);
 
         if (fromDate.HasValue)
@@ -70,12 +71,13 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
 
         return await query
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.Student)
+                .ThenInclude(se => se.Student)
             .Include(es => es.ProfessorSubject)
-            .ThenInclude(ps => ps.Professor)
+                .ThenInclude(ps => ps.Professor)
             .Include(es => es.Cut)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.ModuleSubject!.Subject)
+                .ThenInclude(se => se.ModuleSubject!)
+                    .ThenInclude(ms => ms.Subject)
             .ToListAsync();
     }
 
@@ -110,24 +112,28 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
         CutId cutId,
         CancellationToken cancellationToken = default)
     {
+        // Usar AsSplitQuery() para dividir la query en múltiples queries más eficientes
+        // Esto evita el problema de cartesian explosion con múltiples includes
         return await DbContext.EvaluationSessions
+            .AsSplitQuery()
             .Include(es => es.StudentEnrollment)
                 .ThenInclude(se => se.Student)
-            .Where(es => es.CutId == cutId && !es.IsDeleted)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.Program)
+                .ThenInclude(se => se.Program)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.Period)
+                .ThenInclude(se => se.Period)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.Module)
+                .ThenInclude(se => se.Module)
             .Include(es => es.StudentEnrollment)
-            .ThenInclude(se => se.ModuleSubject!.Subject)
+                .ThenInclude(se => se.ModuleSubject!)
+                    .ThenInclude(ms => ms.Subject)
             .Include(es => es.ProfessorSubject)
-            .ThenInclude(ps => ps.Professor)
+                .ThenInclude(ps => ps.Professor)
             .Include(es => es.Cut)
             .Include(es => es.BaseQuestionAnswers)
-            .ThenInclude(bqa => bqa.BaseQuestion)
+                .ThenInclude(bqa => bqa.BaseQuestion)
             .Include(es => es.CustomQuestionAnswers)
+            .Where(es => es.CutId == cutId && !es.IsDeleted)
             .ToListAsync(cancellationToken);
     }
 

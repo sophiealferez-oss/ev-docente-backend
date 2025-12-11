@@ -134,7 +134,8 @@ public sealed class ShiftSchedule : AggregateRoot<ShiftScheduleId>
             endUtc = startUtc.AddHours(1);
         }
 
-        return new EvaluationScheduleWindow(startUtc, endUtc);
+        // Usar CreateUnsafe ya que la validación de endUtc > startUtc ya se hizo arriba
+        return EvaluationScheduleWindow.CreateUnsafe(startUtc, endUtc);
     }
 }
 

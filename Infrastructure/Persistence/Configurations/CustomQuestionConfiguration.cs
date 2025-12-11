@@ -35,6 +35,7 @@ public class CustomQuestionConfiguration : IEntityTypeConfiguration<CustomQuesti
         builder.Property(cq => cq.StatementCustom).HasConversion<CustomQuestionTextConverter>().IsRequired().HasColumnName("statement_custom");
         builder.Property(cq => cq.CreatedAt).HasColumnName("created_at");
         builder.Property(cq => cq.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
+        builder.Property(cq => cq.DeletedAt).HasColumnName("deleted_at");
 
         builder.HasOne(cq => cq.BaseQuestionAnswer)
             .WithMany()

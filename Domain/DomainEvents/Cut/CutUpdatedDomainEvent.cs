@@ -6,5 +6,6 @@ namespace Domain.DomainEvents.Cut;
 
 public sealed record CutUpdatedDomainEvent(
     CutId CutId,
-    Guid SubjectId
+    Guid ModuleSubjectId,
+    int CutNumber
 ) : DomainEvent;

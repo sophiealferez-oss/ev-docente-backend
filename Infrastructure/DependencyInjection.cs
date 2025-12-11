@@ -120,7 +120,17 @@ public static class DependencyInjection
         }
 
         services.AddDbContext<EvaluacionDocenteDbContext>(options =>
-            options.UseNpgsql(connectionString));
+            options.UseNpgsql(connectionString, npgsqlOptions =>
+            {
+                // Habilitar retry automático para errores transitorios de red/conexión
+                npgsqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 3,
+                    maxRetryDelay: TimeSpan.FromSeconds(30),
+                    errorCodesToAdd: null);
+                
+                // Timeout para comandos SQL
+                npgsqlOptions.CommandTimeout(30);
+            }));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

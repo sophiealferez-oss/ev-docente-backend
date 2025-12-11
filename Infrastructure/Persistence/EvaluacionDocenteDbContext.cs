@@ -59,16 +59,7 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
     {
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
-        modelBuilder.Entity<BaseQuestionAnswer>()
-            .HasIndex(bqa => new { bqa.EvaluationSessionId, bqa.BaseQuestionId })
-            .IsUnique(false)
-            .HasDatabaseName("IX_BQA_EvalSession_BaseQuestion");
-
-        modelBuilder.Entity<CustomQuestionAnswer>()
-            .HasIndex(cqa => new { cqa.EvaluationSessionId, cqa.CustomQuestionId })
-            .IsUnique(false)
-            .HasDatabaseName("IX_CQA_EvalSession_CustomQuestion");
-
+        // Índices adicionales que complementan los de las configuraciones específicas
         modelBuilder.Entity<EvaluationSession>()
             .HasIndex(es => es.StudentId)
             .HasDatabaseName("IX_EvalSession_StudentId");
@@ -77,11 +68,6 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
             .HasIndex(es => new { es.StudentId, es.ModuleSubjectId, es.CutId, es.ProfessorId })
             .IsUnique(false)
             .HasDatabaseName("IX_EvalSession_Student_ModuleSubject_Cut_Prof");
-
-        modelBuilder.Entity<ProfessorSubject>()
-            .HasIndex(ps => new { ps.ProfessorId, ps.ModuleSubjectId })
-            .IsUnique()
-            .HasDatabaseName("IX_ProfSubject_Professor_ModuleSubject");
 
         modelBuilder.Entity<StudentEnrollment>()
             .HasIndex(se => new { se.StudentId, se.ProgramId, se.PeriodId })

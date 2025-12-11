@@ -76,6 +76,7 @@ public class EvaluationSessionConfiguration : IEntityTypeConfiguration<Evaluatio
             .HasColumnName("summary");
         builder.Property(es => es.TotalTokens).HasDefaultValue(0).HasColumnName("total_tokens");
         builder.Property(es => es.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
+        builder.Property(es => es.DeletedAt).HasColumnName("deleted_at");
 
         // Relaciones prevalidadas (principales)
         builder.HasOne(es => es.StudentEnrollment)
@@ -123,5 +124,19 @@ public class EvaluationSessionConfiguration : IEntityTypeConfiguration<Evaluatio
             .WithMany()
             .HasForeignKey(es => es.ProfessorId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Índice en ScheduledDateTime para queries del EvaluationSchedulerService
+        builder.HasIndex(es => es.ScheduledDateTime)
+            .HasDatabaseName("IX_EvalSession_ScheduledDateTime");
+
+        // Índice en Status para filtros frecuentes
+        builder.HasIndex(es => es.Status)
+            .HasDatabaseName("IX_EvalSession_Status");
+
+        // Índice compuesto para búsquedas de sesiones únicas
+        builder.HasIndex(es => new { es.StudentEnrollmentId, es.CutId })
+            .IsUnique()
+            .HasFilter("\"is_deleted\" = false")
+            .HasDatabaseName("IX_EvalSession_StudentEnrollment_Cut_Unique");
     }
 }

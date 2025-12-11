@@ -21,9 +21,9 @@ public class CutCreatedEventHandler : INotificationHandler<CutCreatedDomainEvent
         try
         {
             // Registrar métricas de creación de corte
-            _logger.LogInformation("New cut created: ID {CutId} for subject {SubjectId}, number {CutNumber}", 
-                notification.Id, 
-                notification.SubjectId,
+            _logger.LogInformation("New cut created: ID {CutId} for ModuleSubject {ModuleSubjectId}, number {CutNumber}", 
+                notification.CutId, 
+                notification.ModuleSubjectId,
                 notification.CutNumber);
 
             // Aquí podríamos implementar lógica adicional como:
@@ -39,7 +39,7 @@ public class CutCreatedEventHandler : INotificationHandler<CutCreatedDomainEvent
         catch (Exception ex)
         {
             stopwatch.Stop();
-            _logger.LogError(ex, "Error processing CutCreatedDomainEvent for ID {CutId}", notification.Id);
+            _logger.LogError(ex, "Error processing CutCreatedDomainEvent for ID {CutId}", notification.CutId);
             return Task.CompletedTask;
         }
     }

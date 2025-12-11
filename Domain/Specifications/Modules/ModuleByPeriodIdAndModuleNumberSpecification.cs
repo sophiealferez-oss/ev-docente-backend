@@ -8,7 +8,7 @@ namespace Domain.Specifications.Modules;
 public class ModuleByPeriodIdAndModuleNumberSpecification : BaseSpecification<Module>
 {
     public ModuleByPeriodIdAndModuleNumberSpecification(PeriodId periodId, int moduleNumber)
-        : base(m => m.PeriodId == periodId && m.ModuleNumber == moduleNumber)
+        : base(m => m.PeriodId == periodId && m.ModuleNumber == moduleNumber && !m.IsDeleted)
     {
     }
 }

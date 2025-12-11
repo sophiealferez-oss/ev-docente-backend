@@ -68,8 +68,8 @@ internal sealed class AnswerCustomQuestionCommandHandler : ICommandHandler<Answe
                 evaluationSessionId,
                 customQuestionId);
 
-            // Guardar los logs de uso de IA
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            // Nota: El log de uso de IA se guarda dentro del OpenAIService
+            // No hacemos SaveChangesAsync aquí para evitar guardar datos si la respuesta es inválida
 
             string justificationAnalysis;
             if (justificationAnalysisResult.IsError)
@@ -84,6 +84,7 @@ internal sealed class AnswerCustomQuestionCommandHandler : ICommandHandler<Answe
             }
 
             // Si la respuesta no tiene sentido (FOLLOW_UP), devolver error
+            // Nota: Los logs de IA ya se guardaron en el OpenAIService
             if (justificationAnalysis == "FOLLOW_UP")
             {
                 return Errors.CustomQuestionAnswer.InvalidAnswer;

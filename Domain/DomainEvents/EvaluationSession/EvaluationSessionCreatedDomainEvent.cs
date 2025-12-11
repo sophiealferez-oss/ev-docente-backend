@@ -8,5 +8,5 @@ public sealed record EvaluationSessionCreatedDomainEvent(
     EvaluationSessionId EvaluationSessionId,
     Guid StudentId,
     Guid ProfessorId,
-    Guid SubjectId
+    Guid ModuleSubjectId
 ) : DomainEvent;

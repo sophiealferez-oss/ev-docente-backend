@@ -13,6 +13,7 @@ using Domain.Common.Time;
 using Domain.DomainErrors;
 using ErrorOr;
 using Domain.Entities.ModuleSubjects;
+using Microsoft.Extensions.Logging;
 
 namespace Application.UseCase.StudentEnrollments.Commands.Create;
 
@@ -20,20 +21,21 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
 {
     private readonly IStudentEnrollmentRepository _studentEnrollmentRepository;
     private readonly IStudentRepository _studentRepository;
-    // private readonly ISubjectRepository _subjectRepository; // No longer directly used
     private readonly IShiftScheduleRepository _shiftScheduleRepository;
     private readonly IEvaluationSessionRepository _evaluationSessionRepository;
     private readonly IProfessorSubjectRepository _professorSubjectRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<CreateStudentEnrollmentCommandHandler> _logger;
 
     public CreateStudentEnrollmentCommandHandler(
         IStudentEnrollmentRepository studentEnrollmentRepository,
         IStudentRepository studentRepository,
-        ISubjectRepository subjectRepository, // Still injected, but not directly used in this handler
+        ISubjectRepository subjectRepository,
         IShiftScheduleRepository shiftScheduleRepository,
         IEvaluationSessionRepository evaluationSessionRepository,
         IProfessorSubjectRepository professorSubjectRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ILogger<CreateStudentEnrollmentCommandHandler> logger)
     {
         _studentEnrollmentRepository = studentEnrollmentRepository;
         _studentRepository = studentRepository;
@@ -41,6 +43,7 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
         _evaluationSessionRepository = evaluationSessionRepository;
         _professorSubjectRepository = professorSubjectRepository;
         _unitOfWork = unitOfWork;
+        _logger = logger;
     }
 
     public async Task<ErrorOr<Guid>> Handle(CreateStudentEnrollmentCommand request, CancellationToken cancellationToken)
@@ -89,6 +92,9 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
         var student = await _studentRepository.GetById(enrollment.StudentId);
         if (student == null)
         {
+            _logger.LogWarning(
+                "No se pudo crear sesiones para enrollment {EnrollmentId}: Estudiante {StudentId} no encontrado",
+                enrollment.Id.Value, enrollment.StudentId.Value);
             return;
         }
 
@@ -96,7 +102,9 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
         var moduleSubject = await _professorSubjectRepository.GetActiveByModuleSubjectId(enrollment.ModuleSubjectId!);
         if (moduleSubject == null)
         {
-            // Log a warning or return an error if ModuleSubject not found
+            _logger.LogWarning(
+                "No se pudo crear sesiones para enrollment {EnrollmentId}: ModuleSubject {ModuleSubjectId} no tiene profesor activo asignado",
+                enrollment.Id.Value, enrollment.ModuleSubjectId!.Value);
             return;
         }
         
@@ -121,6 +129,9 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
 
         if (professorSubject == null)
         {
+            _logger.LogWarning(
+                "No se pudo crear sesiones para enrollment {EnrollmentId}: No hay profesor activo para ModuleSubject {ModuleSubjectId}",
+                enrollment.Id.Value, enrollment.ModuleSubjectId!.Value);
             return;
         }
 
@@ -160,7 +171,11 @@ public class CreateStudentEnrollmentCommandHandler : IRequestHandler<CreateStude
 
             if (sessionResult.IsError)
             {
-                continue; // Continuar con el siguiente horario si hay error
+                _logger.LogWarning(
+                    "Error creando sesión de evaluación para enrollment {EnrollmentId}, Cut {CutId}: {Errors}",
+                    enrollment.Id.Value, schedule.CutId.Value, 
+                    string.Join(", ", sessionResult.Errors.Select(e => e.Description)));
+                continue;
             }
 
             // Programar la sesión automáticamente porque ya existe un horario para este corte

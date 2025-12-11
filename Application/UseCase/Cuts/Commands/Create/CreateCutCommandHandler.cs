@@ -19,11 +19,6 @@ public class CreateCutCommandHandler : IRequestHandler<CreateCutCommand, ErrorOr
 
     public async Task<ErrorOr<Guid>> Handle(CreateCutCommand request, CancellationToken cancellationToken)
     {
-        if (request.CutNumber < 1 || request.CutNumber > 3)
-        {
-            return Errors.Cut.CutNumberInvalid;
-        }
-
         var moduleSubjectId = new ModuleSubjectId(request.ModuleSubjectId);
 
         var existingCut = await _cutRepository.GetByModuleSubjectIdAndNumberAsync(moduleSubjectId, request.CutNumber);
@@ -32,11 +27,19 @@ public class CreateCutCommandHandler : IRequestHandler<CreateCutCommand, ErrorOr
             return Errors.Cut.AlreadyExists;
         }
 
-        var cut = new Cut(
+        // Usar el factory method que incluye validaciones de dominio
+        var cutResult = Cut.Create(
             new CutId(Guid.NewGuid()),
-            new ModuleSubjectId(request.ModuleSubjectId),
+            moduleSubjectId,
             request.CutNumber
         );
+
+        if (cutResult.IsError)
+        {
+            return cutResult.Errors;
+        }
+
+        var cut = cutResult.Value;
 
         _cutRepository.Add(cut);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

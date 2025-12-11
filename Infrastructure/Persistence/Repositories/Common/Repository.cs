@@ -20,6 +20,15 @@ public class Repository<T, TId> : IRepository<T, TId> where T : AggregateRoot<TI
         return DbContext.Set<T>().AsQueryable();
     }
 
+    /// <summary>
+    /// Retorna todas las entidades sin tracking para queries de solo lectura.
+    /// Mejora el rendimiento al no rastrear cambios en las entidades.
+    /// </summary>
+    public IQueryable<T> GetAllNoTracking()
+    {
+        return DbContext.Set<T>().AsNoTracking().AsQueryable();
+    }
+
     public void Add(T entity)
     {
         DbContext.Set<T>().Add(entity);

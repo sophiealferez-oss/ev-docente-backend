@@ -31,10 +31,21 @@ public class BaseQuestionAnswerConfiguration : IEntityTypeConfiguration<BaseQues
         builder.Property(bqa => bqa.StudentAnswer).HasConversion<StudentAnswerTextConverter>().HasColumnName("student_answer");
         builder.Property(bqa => bqa.AnsweredAt).HasColumnName("answered_at");
         builder.Property(bqa => bqa.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
+        builder.Property(bqa => bqa.DeletedAt).HasColumnName("deleted_at");
 
         builder.HasOne(bqa => bqa.BaseQuestion)
             .WithMany()
             .HasForeignKey(bqa => bqa.BaseQuestionId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Índice en AnsweredAt para ordenamiento frecuente
+        builder.HasIndex(bqa => bqa.AnsweredAt)
+            .HasDatabaseName("IX_BaseQuestionAnswer_AnsweredAt");
+
+        // Constraint único para prevenir respuestas duplicadas
+        builder.HasIndex(bqa => new { bqa.EvaluationSessionId, bqa.BaseQuestionId })
+            .IsUnique()
+            .HasFilter("\"is_deleted\" = false")
+            .HasDatabaseName("IX_BaseQuestionAnswer_Session_Question_Unique");
     }
 }

@@ -21,9 +21,9 @@ public class CutDeletedEventHandler : INotificationHandler<CutDeletedDomainEvent
         try
         {
             // Registrar métricas de eliminación de corte
-            _logger.LogInformation("Cut deleted: ID {CutId} for subject {SubjectId}", 
-                notification.Id, 
-                notification.SubjectId);
+            _logger.LogInformation("Cut deleted: ID {CutId} for ModuleSubject {ModuleSubjectId}", 
+                notification.CutId, 
+                notification.ModuleSubjectId);
 
             // Aquí podríamos implementar lógica adicional como:
             // - Verificar si el corte tenía sesiones activas
@@ -38,7 +38,7 @@ public class CutDeletedEventHandler : INotificationHandler<CutDeletedDomainEvent
         catch (Exception ex)
         {
             stopwatch.Stop();
-            _logger.LogError(ex, "Error processing CutDeletedDomainEvent for ID {CutId}", notification.Id);
+            _logger.LogError(ex, "Error processing CutDeletedDomainEvent for ID {CutId}", notification.CutId);
             return Task.CompletedTask;
         }
     }

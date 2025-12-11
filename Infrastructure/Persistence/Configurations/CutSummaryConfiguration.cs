@@ -53,6 +53,18 @@ public class CutSummaryConfiguration : IEntityTypeConfiguration<CutSummary>
             .IsRequired()
             .HasColumnName("summary");
 
+        builder.Property(cs => cs.AverageScore)
+            .IsRequired()
+            .HasColumnName("average_score");
+
+        builder.Property(cs => cs.TotalEvaluations)
+            .IsRequired()
+            .HasColumnName("total_evaluations");
+
+        builder.Property(cs => cs.AverageScoresByCategoryJson)
+            .IsRequired()
+            .HasColumnName("average_scores_by_category_json");
+
         builder.Property(cs => cs.TotalTokens)
             .IsRequired()
             .HasDefaultValue(0)

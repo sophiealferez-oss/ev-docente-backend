@@ -43,14 +43,20 @@ public class CreateStudentCommandHandler : IRequestHandler<CreateStudentCommand,
             }
         }
 
-        var student = new Student
+        var studentResult = Student.Create(
+            new StudentId(Guid.NewGuid()),
+            new ShiftId(request.ShiftId),
+            request.Document,
+            request.PhoneNumber,
+            request.FullName
+        );
+
+        if (studentResult.IsError)
         {
-            Id = new StudentId(Guid.NewGuid()),
-            ShiftId = new ShiftId(request.ShiftId),
-            Document = request.Document,
-            PhoneNumber = request.PhoneNumber,
-            FullName = request.FullName
-        };
+            return studentResult.Errors;
+        }
+
+        var student = studentResult.Value;
 
         _studentRepository.Add(student);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

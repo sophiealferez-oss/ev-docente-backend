@@ -90,6 +90,10 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
         dataSpec.AddInclude(ss => ss.Module);
         dataSpec.AddInclude(ss => ss.Program);
         dataSpec.AddInclude(ss => ss.Period);
+        // Agregar includes para CutSummaries para evitar N+1 queries
+        dataSpec.AddInclude(ss => ss.CutSummary1!);
+        dataSpec.AddInclude(ss => ss.CutSummary2!);
+        dataSpec.AddInclude(ss => ss.CutSummary3!);
         dataSpec.AddOrderBy(ss => ss.CreatedAt);
         dataSpec.ApplyPaging(
             (request.Pagination.Page - 1) * request.Pagination.PageSize,
@@ -97,7 +101,8 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
 
         var subjectSummaries = await _subjectSummaryRepository.FindAsync(dataSpec);
 
-        var subjectSummaryResponses = await Task.WhenAll(subjectSummaries.Select(async ss => await MapToResponse(ss)));
+        // Mapear sin async ya que los CutSummaries ya están cargados
+        var subjectSummaryResponses = subjectSummaries.Select(ss => MapToResponse(ss)).ToList();
 
         return new PaginatedList<SubjectSummaryResponse>(
             subjectSummaryResponses.ToList(),
@@ -107,71 +112,24 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
         );
     }
 
-    private async Task<SubjectSummaryResponse> MapToResponse(SubjectSummary subjectSummary)
+    /// <summary>
+    /// Mapea un SubjectSummary a SubjectSummaryResponse.
+    /// Los CutSummaries ya están cargados vía Include, no se necesitan queries adicionales.
+    /// </summary>
+    private SubjectSummaryResponse MapToResponse(SubjectSummary subjectSummary)
     {
-        CutSummaryForSubjectResponse? cutSummary1 = null;
-        CutSummaryForSubjectResponse? cutSummary2 = null;
-        CutSummaryForSubjectResponse? cutSummary3 = null;
-
-        if (subjectSummary.CutSummary1Id != null)
-        {
-            var cutSummary = await _cutSummaryRepository.GetByIdAsync(subjectSummary.CutSummary1Id);
-            if (cutSummary != null)
-            {
-                cutSummary1 = new CutSummaryForSubjectResponse(
-                    cutSummary.Id.Value,
-                    cutSummary.CutId.Value,
-                    cutSummary.ProfessorId.Value,
-                    cutSummary.ModuleSubjectId.Value,
-                    cutSummary.ModuleId.Value,
-                    cutSummary.ProgramId.Value,
-                    cutSummary.PeriodId.Value,
-                    cutSummary.SummaryValue,
-                    cutSummary.TotalTokens,
-                    cutSummary.CreatedAt
-                );
-            }
-        }
-
-        if (subjectSummary.CutSummary2Id != null)
-        {
-            var cutSummary = await _cutSummaryRepository.GetByIdAsync(subjectSummary.CutSummary2Id);
-            if (cutSummary != null)
-            {
-                cutSummary2 = new CutSummaryForSubjectResponse(
-                    cutSummary.Id.Value,
-                    cutSummary.CutId.Value,
-                    cutSummary.ProfessorId.Value,
-                    cutSummary.ModuleSubjectId.Value,
-                    cutSummary.ModuleId.Value,
-                    cutSummary.ProgramId.Value,
-                    cutSummary.PeriodId.Value,
-                    cutSummary.SummaryValue,
-                    cutSummary.TotalTokens,
-                    cutSummary.CreatedAt
-                );
-            }
-        }
-
-        if (subjectSummary.CutSummary3Id != null)
-        {
-            var cutSummary = await _cutSummaryRepository.GetByIdAsync(subjectSummary.CutSummary3Id);
-            if (cutSummary != null)
-            {
-                cutSummary3 = new CutSummaryForSubjectResponse(
-                    cutSummary.Id.Value,
-                    cutSummary.CutId.Value,
-                    cutSummary.ProfessorId.Value,
-                    cutSummary.ModuleSubjectId.Value,
-                    cutSummary.ModuleId.Value,
-                    cutSummary.ProgramId.Value,
-                    cutSummary.PeriodId.Value,
-                    cutSummary.SummaryValue,
-                    cutSummary.TotalTokens,
-                    cutSummary.CreatedAt
-                );
-            }
-        }
+        // Usar las entidades ya cargadas vía Include (evita N+1 queries)
+        var cutSummary1 = subjectSummary.CutSummary1 != null 
+            ? MapCutSummary(subjectSummary.CutSummary1) 
+            : null;
+        
+        var cutSummary2 = subjectSummary.CutSummary2 != null 
+            ? MapCutSummary(subjectSummary.CutSummary2) 
+            : null;
+        
+        var cutSummary3 = subjectSummary.CutSummary3 != null 
+            ? MapCutSummary(subjectSummary.CutSummary3) 
+            : null;
 
         return new SubjectSummaryResponse(
             subjectSummary.Id.Value,
@@ -220,6 +178,25 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
             cutSummary1,
             cutSummary2,
             cutSummary3
+        );
+    }
+
+    /// <summary>
+    /// Mapea un CutSummary a CutSummaryForSubjectResponse.
+    /// </summary>
+    private static CutSummaryForSubjectResponse MapCutSummary(CutSummary cutSummary)
+    {
+        return new CutSummaryForSubjectResponse(
+            cutSummary.Id.Value,
+            cutSummary.CutId.Value,
+            cutSummary.ProfessorId.Value,
+            cutSummary.ModuleSubjectId.Value,
+            cutSummary.ModuleId.Value,
+            cutSummary.ProgramId.Value,
+            cutSummary.PeriodId.Value,
+            cutSummary.SummaryValue,
+            cutSummary.TotalTokens,
+            cutSummary.CreatedAt
         );
     }
 }

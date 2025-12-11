@@ -17,7 +17,7 @@ namespace Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.8")
+                .HasAnnotation("ProductVersion", "9.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -37,7 +37,8 @@ namespace Infrastructure.Migrations
                         .HasColumnName("id_base_question");
 
                     b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<Guid>("EvaluationSessionId")
                         .HasColumnType("uuid")
@@ -60,10 +61,15 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AnsweredAt")
+                        .HasDatabaseName("IX_BaseQuestionAnswer_AnsweredAt");
+
                     b.HasIndex("BaseQuestionId");
 
                     b.HasIndex("EvaluationSessionId", "BaseQuestionId")
-                        .HasDatabaseName("IX_BQA_EvalSession_BaseQuestion");
+                        .IsUnique()
+                        .HasDatabaseName("IX_BaseQuestionAnswer_Session_Question_Unique")
+                        .HasFilter("\"is_deleted\" = false");
 
                     b.ToTable("base_question_answers", (string)null);
                 });
@@ -129,7 +135,8 @@ namespace Infrastructure.Migrations
                         .HasColumnName("id_custom_question");
 
                     b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<Guid>("EvaluationSessionId")
                         .HasColumnType("uuid")
@@ -151,7 +158,9 @@ namespace Infrastructure.Migrations
                     b.HasIndex("CustomQuestionId");
 
                     b.HasIndex("EvaluationSessionId", "CustomQuestionId")
-                        .HasDatabaseName("IX_CQA_EvalSession_CustomQuestion");
+                        .IsUnique()
+                        .HasDatabaseName("IX_CustomQuestionAnswer_Session_Question_Unique")
+                        .HasFilter("\"is_deleted\" = false");
 
                     b.ToTable("custom_question_answers", (string)null);
                 });
@@ -171,7 +180,8 @@ namespace Infrastructure.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<Guid>("EvaluationSessionId")
                         .HasColumnType("uuid")
@@ -210,11 +220,13 @@ namespace Infrastructure.Migrations
                         .HasColumnName("id_cut_summary");
 
                     b.Property<decimal>("AverageScore")
-                        .HasColumnType("numeric");
+                        .HasColumnType("numeric")
+                        .HasColumnName("average_score");
 
                     b.Property<string>("AverageScoresByCategoryJson")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("average_scores_by_category_json");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -251,7 +263,8 @@ namespace Infrastructure.Migrations
                         .HasColumnName("summary");
 
                     b.Property<int>("TotalEvaluations")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("total_evaluations");
 
                     b.Property<int>("TotalTokens")
                         .ValueGeneratedOnAdd()
@@ -285,13 +298,16 @@ namespace Infrastructure.Migrations
                         .HasColumnName("id_cut");
 
                     b.Property<DateTime?>("ActivatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("activated_at");
 
                     b.Property<DateTime?>("ActiveFrom")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("active_from");
 
                     b.Property<DateTime?>("ActiveUntil")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("active_until");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -312,7 +328,8 @@ namespace Infrastructure.Migrations
                         .HasColumnName("duration_in_days");
 
                     b.Property<DateTime?>("FinalizedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finalized_at");
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
@@ -326,7 +343,8 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("status");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -334,8 +352,14 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Cut_Status");
+
                     b.HasIndex("ModuleSubjectId", "CutNumber")
                         .IsUnique();
+
+                    b.HasIndex("ModuleSubjectId", "Status")
+                        .HasDatabaseName("IX_Cut_ModuleSubject_Status");
 
                     b.ToTable("cuts", (string)null);
                 });
@@ -351,7 +375,8 @@ namespace Infrastructure.Migrations
                         .HasColumnName("id_cut");
 
                     b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
@@ -437,10 +462,19 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ProgramId");
 
-                    b.HasIndex("StudentEnrollmentId");
+                    b.HasIndex("ScheduledDateTime")
+                        .HasDatabaseName("IX_EvalSession_ScheduledDateTime");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_EvalSession_Status");
 
                     b.HasIndex("StudentId")
                         .HasDatabaseName("IX_EvalSession_StudentId");
+
+                    b.HasIndex("StudentEnrollmentId", "CutId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_EvalSession_StudentEnrollment_Cut_Unique")
+                        .HasFilter("\"is_deleted\" = false");
 
                     b.HasIndex("StudentId", "ModuleSubjectId", "CutId", "ProfessorId")
                         .HasDatabaseName("IX_EvalSession_Student_ModuleSubject_Cut_Prof");
@@ -538,51 +572,51 @@ namespace Infrastructure.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
-                        .HasColumnName("Id");
+                        .HasColumnName("id");
 
                     b.Property<int>("CacheReadTokens")
                         .HasColumnType("integer")
-                        .HasColumnName("CacheReadTokens");
+                        .HasColumnName("cache_read_tokens");
 
                     b.Property<int>("CacheWriteTokens")
                         .HasColumnType("integer")
-                        .HasColumnName("CacheWriteTokens");
+                        .HasColumnName("cache_write_tokens");
 
                     b.Property<Guid?>("CustomQuestionId")
                         .HasColumnType("uuid")
-                        .HasColumnName("CustomQuestionId");
+                        .HasColumnName("id_custom_question");
 
                     b.Property<Guid?>("EvaluationSessionId")
                         .HasColumnType("uuid")
-                        .HasColumnName("EvaluationSessionId");
+                        .HasColumnName("id_evaluation_session");
 
                     b.Property<int>("InputTokens")
                         .HasColumnType("integer")
-                        .HasColumnName("InputTokens");
+                        .HasColumnName("input_tokens");
 
                     b.Property<string>("ModelUsed")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("ModelUsed");
+                        .HasColumnName("model_used");
 
                     b.Property<int>("OutputTokens")
                         .HasColumnType("integer")
-                        .HasColumnName("OutputTokens");
+                        .HasColumnName("output_tokens");
 
                     b.Property<string>("TaskType")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("TaskType");
+                        .HasColumnName("task_type");
 
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("Timestamp");
+                        .HasColumnName("timestamp");
 
                     b.Property<int>("TotalTokens")
                         .HasColumnType("integer")
-                        .HasColumnName("TotalTokens");
+                        .HasColumnName("total_tokens");
 
                     b.HasKey("Id");
 
@@ -590,7 +624,7 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("EvaluationSessionId");
 
-                    b.ToTable("AiUsageLogs", (string)null);
+                    b.ToTable("ai_usage_logs", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Periods.Period", b =>
@@ -667,7 +701,8 @@ namespace Infrastructure.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
@@ -694,7 +729,8 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ProfessorId", "ModuleSubjectId")
                         .IsUnique()
-                        .HasDatabaseName("IX_ProfSubject_Professor_ModuleSubject");
+                        .HasDatabaseName("IX_ProfSubject_Professor_ModuleSubject_Unique")
+                        .HasFilter("\"is_deleted\" = false");
 
                     b.ToTable("professors_subjects", (string)null);
                 });
@@ -939,14 +975,18 @@ namespace Infrastructure.Migrations
                         .HasColumnName("id_enrollment");
 
                     b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<DateTime>("EnrolledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("enrolled_at");
 
                     b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
 
                     b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid")
@@ -977,6 +1017,9 @@ namespace Infrastructure.Migrations
                     b.HasIndex("PeriodId");
 
                     b.HasIndex("ProgramId");
+
+                    b.HasIndex("StudentId", "ModuleSubjectId")
+                        .HasDatabaseName("IX_StudentEnroll_Student_ModuleSubject");
 
                     b.HasIndex("StudentId", "ProgramId", "PeriodId")
                         .HasDatabaseName("IX_StudentEnroll_Student_Program_Period");
@@ -1029,10 +1072,14 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Document")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Student_Document_Unique")
+                        .HasFilter("\"is_deleted\" = false");
 
                     b.HasIndex("PhoneNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Student_PhoneNumber_Unique")
+                        .HasFilter("\"is_deleted\" = false");
 
                     b.HasIndex("ShiftId");
 
