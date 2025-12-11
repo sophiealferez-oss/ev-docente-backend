@@ -1,10 +1,13 @@
+using Application.Common.Services;
 using Infrastructure.Services;
+using Infrastructure.Services.WhatsApp;
 using Microsoft.Extensions.Http;
 using System.Net;
 using Polly;
 using Polly.Extensions.Http;
 using Npgsql;
 using Domain.Entities.Professors;
+using Domain.Entities.WhatsApp;
 
 namespace Infrastructure;
 
@@ -38,6 +41,9 @@ public static class DependencyInjection
         services.AddScoped<IScheduleCalculationService, ScheduleCalculationService>();
         services.AddScoped<IAcademicProgressionService, AcademicProgressionService>();
         services.AddHostedService<EvaluationSchedulerService>();
+
+        // ✅ Configurar WhatsApp Business API
+        services.AddWhatsApp(configuration);
 
         return services;
     }
@@ -90,6 +96,112 @@ public static class DependencyInjection
         return Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromMinutes(1.5)); // Timeout de 1.5 minutos para peticiones individuales
     }
 
+    /// <summary>
+    /// Configura los servicios de WhatsApp Business API
+    /// </summary>
+    private static IServiceCollection AddWhatsApp(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        // Configurar opciones de WhatsApp desde appsettings.json
+        services.Configure<WhatsAppOptions>(configuration.GetSection(WhatsAppOptions.SectionName));
+
+        // Configurar HttpClient para WhatsApp con Polly
+        services.AddHttpClient<IWhatsAppService, MetaWhatsAppService>((serviceProvider, client) =>
+        {
+            var options = configuration.GetSection(WhatsAppOptions.SectionName).Get<WhatsAppOptions>();
+            
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.BaseAddress = new Uri(options?.BaseUrl ?? "https://graph.facebook.com");
+            client.DefaultRequestHeaders.Add("User-Agent", "EvaluacionDocente-WhatsApp/1.0");
+            
+            // Agregar token de autorización
+            if (!string.IsNullOrEmpty(options?.AccessToken))
+            {
+                client.DefaultRequestHeaders.Authorization = 
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", options.AccessToken);
+            }
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            MaxConnectionsPerServer = 10,
+        })
+        .AddPolicyHandler(GetWhatsAppRetryPolicy())
+        .AddPolicyHandler(GetWhatsAppCircuitBreakerPolicy());
+
+        services.AddScoped<IWhatsAppService, MetaWhatsAppService>();
+
+        // Registrar opciones de comandos como interfaz
+        services.AddSingleton<IWhatsAppCommandOptions>(sp =>
+        {
+            var options = configuration.GetSection(WhatsAppOptions.SectionName).Get<WhatsAppOptions>();
+            return options?.Commands ?? new CommandOptions();
+        });
+
+        // Registrar opciones de templates como interfaz
+        services.AddSingleton<IWhatsAppTemplateOptions>(sp =>
+        {
+            var options = configuration.GetSection(WhatsAppOptions.SectionName).Get<WhatsAppOptions>();
+            return options?.Templates ?? new TemplateOptions();
+        });
+
+        // Registrar el handler de mensajes
+        services.AddScoped<IWhatsAppMessageHandler, WhatsAppMessageHandler>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Policy de retry específica para WhatsApp (más agresiva que OpenAI)
+    /// </summary>
+    private static IAsyncPolicy<HttpResponseMessage> GetWhatsAppRetryPolicy()
+    {
+        return Policy
+            .HandleResult<HttpResponseMessage>(r =>
+                r.StatusCode == HttpStatusCode.TooManyRequests ||
+                r.StatusCode == HttpStatusCode.ServiceUnavailable ||
+                r.StatusCode == HttpStatusCode.InternalServerError ||
+                r.StatusCode == HttpStatusCode.BadGateway ||
+                r.StatusCode == HttpStatusCode.GatewayTimeout)
+            .Or<TaskCanceledException>()
+            .Or<HttpRequestException>()
+            .WaitAndRetryAsync(
+                retryCount: 3,
+                sleepDurationProvider: retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)), // 2s, 4s, 8s
+                onRetry: (outcome, timespan, retryCount, context) =>
+                {
+                    Console.WriteLine($"[WhatsApp] Retry {retryCount} after {timespan.TotalSeconds}s - Status: {outcome.Result?.StatusCode}");
+                });
+    }
+
+    /// <summary>
+    /// Circuit breaker específico para WhatsApp
+    /// </summary>
+    private static IAsyncPolicy<HttpResponseMessage> GetWhatsAppCircuitBreakerPolicy()
+    {
+        return Policy
+            .HandleResult<HttpResponseMessage>(r =>
+                r.StatusCode == HttpStatusCode.TooManyRequests ||
+                r.StatusCode == HttpStatusCode.ServiceUnavailable ||
+                r.StatusCode == HttpStatusCode.InternalServerError)
+            .Or<TaskCanceledException>()
+            .Or<HttpRequestException>()
+            .CircuitBreakerAsync(
+                handledEventsAllowedBeforeBreaking: 5, // 5 fallos antes de abrir
+                durationOfBreak: TimeSpan.FromSeconds(60), // Abrir por 60 segundos
+                onBreak: (outcome, timespan) =>
+                {
+                    Console.WriteLine($"[WhatsApp] Circuit breaker OPEN - {outcome.Exception?.Message ?? outcome.Result?.StatusCode.ToString()}");
+                },
+                onReset: () =>
+                {
+                    Console.WriteLine("[WhatsApp] Circuit breaker RESET - back to normal");
+                },
+                onHalfOpen: () =>
+                {
+                    Console.WriteLine("[WhatsApp] Circuit breaker HALF-OPEN - testing...");
+                });
+    }
 
     private static IServiceCollection AddPersistence(
         this IServiceCollection services,
@@ -156,6 +268,10 @@ public static class DependencyInjection
         services.AddScoped<ICutSummaryRepository, CutSummaryRepository>();
         services.AddScoped<ISubjectSummaryRepository, SubjectSummaryRepository>();
         services.AddScoped<IProfessorShiftRepository, ProfessorShiftRepository>();
+        
+        // WhatsApp repositories
+        services.AddScoped<IWhatsAppMessageRepository, WhatsAppMessageRepository>();
+        services.AddScoped<IWhatsAppConversationRepository, WhatsAppConversationRepository>();
 
         return services;
     }

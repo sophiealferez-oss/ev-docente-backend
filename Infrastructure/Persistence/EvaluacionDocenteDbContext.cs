@@ -24,6 +24,7 @@ using Domain.Entities.CutSummaries;
 using Domain.Entities.SubjectSummaries;
 using Domain.Entities.ModuleSubjects;
 using Domain.Entities;
+using Domain.Entities.WhatsApp;
 
 namespace Infrastructure.Persistence;
 
@@ -53,6 +54,10 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
     public DbSet<SubjectSummary> SubjectSummaries { get; set; } = null!;
     public DbSet<ModuleSubject> ModuleSubjects { get; set; } = null!;
     public DbSet<ProfessorShift> ProfessorShifts { get; set; } = null!;
+    
+    // WhatsApp
+    public DbSet<WhatsAppMessage> WhatsAppMessages { get; set; } = null!;
+    public DbSet<WhatsAppConversation> WhatsAppConversations { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -144,5 +149,9 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<SubjectSummary>().Property(ss => ss.CutSummary1Id).HasConversion(new NullableStronglyTypedIdConverter<CutSummaryId>());
         modelBuilder.Entity<SubjectSummary>().Property(ss => ss.CutSummary2Id).HasConversion(new NullableStronglyTypedIdConverter<CutSummaryId>());
         modelBuilder.Entity<SubjectSummary>().Property(ss => ss.CutSummary3Id).HasConversion(new NullableStronglyTypedIdConverter<CutSummaryId>());
+        
+        // WhatsApp
+        modelBuilder.Entity<WhatsAppMessage>().Property(m => m.Id).HasConversion(new StronglyTypedIdConverter<WhatsAppMessageId>());
+        modelBuilder.Entity<WhatsAppConversation>().Property(c => c.Id).HasConversion(new StronglyTypedIdConverter<WhatsAppConversationId>());
     }
 }

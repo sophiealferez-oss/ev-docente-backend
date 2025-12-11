@@ -1,9 +1,13 @@
 using Application;
+using Hangfire;
+using Hangfire.Dashboard;
+using Hangfire.PostgreSql;
 using Infrastructure;
 using Infrastructure.Persistence;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
+using WebAPI.Filters;
 using WebAPI.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,12 +39,54 @@ if (!string.IsNullOrEmpty(swaggerEnabled))
 if (!string.IsNullOrEmpty(useHttpsRedirectionEnv))
     builder.Configuration["UseHttpsRedirection"] = useHttpsRedirectionEnv;
 
+// WhatsApp Configuration
+var whatsappPhoneNumberId = Environment.GetEnvironmentVariable("WHATSAPP_PHONE_NUMBER_ID");
+var whatsappBusinessAccountId = Environment.GetEnvironmentVariable("WHATSAPP_BUSINESS_ACCOUNT_ID");
+var whatsappAccessToken = Environment.GetEnvironmentVariable("WHATSAPP_ACCESS_TOKEN");
+var whatsappWebhookVerifyToken = Environment.GetEnvironmentVariable("WHATSAPP_WEBHOOK_VERIFY_TOKEN");
+
+if (!string.IsNullOrEmpty(whatsappPhoneNumberId))
+    builder.Configuration["WhatsApp:PhoneNumberId"] = whatsappPhoneNumberId;
+if (!string.IsNullOrEmpty(whatsappBusinessAccountId))
+    builder.Configuration["WhatsApp:BusinessAccountId"] = whatsappBusinessAccountId;
+if (!string.IsNullOrEmpty(whatsappAccessToken))
+    builder.Configuration["WhatsApp:AccessToken"] = whatsappAccessToken;
+if (!string.IsNullOrEmpty(whatsappWebhookVerifyToken))
+    builder.Configuration["WhatsApp:WebhookVerifyToken"] = whatsappWebhookVerifyToken;
+
+// Hangfire Configuration
+var hangfireDashboardEnabled = Environment.GetEnvironmentVariable("HANGFIRE_DASHBOARD_ENABLED");
+if (!string.IsNullOrEmpty(hangfireDashboardEnabled))
+    builder.Configuration["Hangfire:DashboardEnabled"] = hangfireDashboardEnabled;
+
 // CORS Configuration - comma-separated list
 var corsAllowedOrigins = Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS");
 
 // Add services to the container.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// ============================================
+// Hangfire Configuration for Background Jobs
+// ============================================
+var hangfireConnectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING") 
+    ?? builder.Configuration.GetConnectionString("Database");
+
+if (!string.IsNullOrEmpty(hangfireConnectionString))
+{
+    builder.Services.AddHangfire(config => config
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseSimpleAssemblyNameTypeSerializer()
+        .UseRecommendedSerializerSettings()
+        .UsePostgreSqlStorage(options => options
+            .UseNpgsqlConnection(hangfireConnectionString)));
+
+    builder.Services.AddHangfireServer(options =>
+    {
+        options.WorkerCount = Environment.ProcessorCount * 2; // Ajustar según carga
+        options.Queues = new[] { "whatsapp", "default", "low" };
+    });
+}
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -167,6 +213,35 @@ if (app.Environment.IsDevelopment() || enableSwagger)
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+
+// ============================================
+// Hangfire Dashboard (only in Development or with HANGFIRE_DASHBOARD_ENABLED=true)
+// ============================================
+var enableHangfireDashboard = builder.Configuration.GetValue<bool>("Hangfire:DashboardEnabled", false) 
+    || app.Environment.IsDevelopment();
+var hangfireDashboardPath = builder.Configuration.GetValue<string>("Hangfire:DashboardPath") ?? "/hangfire";
+
+if (enableHangfireDashboard && !string.IsNullOrEmpty(hangfireConnectionString))
+{
+    app.UseHangfireDashboard(hangfireDashboardPath, new DashboardOptions
+    {
+        // En producción, agregar autenticación al dashboard
+        Authorization = app.Environment.IsDevelopment() 
+            ? Array.Empty<IDashboardAuthorizationFilter>() 
+            : new[] { new HangfireBasicAuthFilter() },
+        DashboardTitle = "Evaluación Docente - Background Jobs",
+        DisplayStorageConnectionString = false
+    });
+    
+    // ============================================
+    // Configure recurring jobs for WhatsApp
+    // ============================================
+    RecurringJob.AddOrUpdate<Infrastructure.BackgroundJobs.ConversationCleanupJob>(
+        "cleanup-expired-conversations",
+        job => job.ExecuteAsync(CancellationToken.None),
+        Cron.Hourly, // Ejecutar cada hora
+        new RecurringJobOptions { TimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Bogota") });
 }
 
 // Only use HTTPS redirection if not in Docker/container environment

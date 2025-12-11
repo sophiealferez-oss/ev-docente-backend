@@ -1202,6 +1202,204 @@ namespace Infrastructure.Migrations
                     b.ToTable("subjects", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.WhatsApp.WhatsAppConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_whatsapp_conversation");
+
+                    b.Property<DateTime?>("ConversationStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conversation_started_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CurrentEvaluationSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_current_evaluation_session");
+
+                    b.Property<Guid?>("CurrentQuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_question_id");
+
+                    b.Property<string>("CurrentQuestionType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("current_question_type");
+
+                    b.Property<DateTime?>("EvaluationExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("evaluation_expires_at");
+
+                    b.Property<DateTime?>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<DateTime?>("MetaWindowExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("meta_window_expires_at");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone_number");
+
+                    b.Property<int>("QuestionIndex")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("question_index");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer")
+                        .HasColumnName("state");
+
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_student");
+
+                    b.Property<int>("TotalQuestions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("total_questions");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrentEvaluationSessionId");
+
+                    b.HasIndex("LastMessageAt")
+                        .HasDatabaseName("IX_WhatsAppConversation_LastMessageAt");
+
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WhatsAppConversation_PhoneNumber_Unique");
+
+                    b.HasIndex("State")
+                        .HasDatabaseName("IX_WhatsAppConversation_State");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_WhatsAppConversation_StudentId");
+
+                    b.HasIndex("State", "LastMessageAt")
+                        .HasDatabaseName("IX_WhatsAppConversation_State_LastMessageAt");
+
+                    b.ToTable("whatsapp_conversations", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.WhatsApp.WhatsAppMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_whatsapp_message");
+
+                    b.Property<string>("Content")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<int>("Direction")
+                        .HasColumnType("integer")
+                        .HasColumnName("direction");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error_message");
+
+                    b.Property<Guid?>("EvaluationSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_evaluation_session");
+
+                    b.Property<string>("MetaMessageId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("meta_message_id");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone_number");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<int>("RetryCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("retry_count");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_student");
+
+                    b.Property<string>("TemplateName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("template_name");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_WhatsAppMessage_CreatedAt");
+
+                    b.HasIndex("EvaluationSessionId");
+
+                    b.HasIndex("MetaMessageId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WhatsAppMessage_MetaMessageId")
+                        .HasFilter("\"meta_message_id\" IS NOT NULL");
+
+                    b.HasIndex("PhoneNumber")
+                        .HasDatabaseName("IX_WhatsAppMessage_PhoneNumber");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_WhatsAppMessage_Status");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_WhatsAppMessage_StudentId");
+
+                    b.HasIndex("Status", "RetryCount")
+                        .HasDatabaseName("IX_WhatsAppMessage_Status_RetryCount");
+
+                    b.ToTable("whatsapp_messages", (string)null);
+                });
+
             modelBuilder.Entity("cut_summary_evaluation_sessions", b =>
                 {
                     b.Property<Guid>("id_cut_summary")
@@ -1670,6 +1868,40 @@ namespace Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Module");
+                });
+
+            modelBuilder.Entity("Domain.Entities.WhatsApp.WhatsAppConversation", b =>
+                {
+                    b.HasOne("Domain.Entities.EvaluationSessions.EvaluationSession", "CurrentEvaluationSession")
+                        .WithMany()
+                        .HasForeignKey("CurrentEvaluationSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Domain.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CurrentEvaluationSession");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("Domain.Entities.WhatsApp.WhatsAppMessage", b =>
+                {
+                    b.HasOne("Domain.Entities.EvaluationSessions.EvaluationSession", "EvaluationSession")
+                        .WithMany()
+                        .HasForeignKey("EvaluationSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Domain.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("EvaluationSession");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("cut_summary_evaluation_sessions", b =>
