@@ -134,11 +134,15 @@ public class WhatsAppController : BaseController
 
     /// <summary>
     /// Sends an evaluation reminder to a specific student
+    /// Busca automáticamente la sesión de evaluación pendiente del estudiante
     /// Template: ¡Hola {1}! Estamos haciendo cambios reales en la Universidad...
     /// {1} = Nombre estudiante, {2} = Nombre profesor, {3} = Nombre módulo, {4} = Nombre materia
     /// </summary>
     [HttpPost("send-reminder/{studentId:guid}")]
-    public async Task<IActionResult> SendReminder(Guid studentId, [FromBody] SendReminderRequest? request = null)
+    public async Task<IActionResult> SendReminder(
+        Guid studentId, 
+        [FromBody] SendReminderRequest? request = null,
+        [FromServices] IEvaluationSessionRepository evaluationSessionRepository = null!)
     {
         var student = await _studentRepository.GetById(new StudentId(studentId));
         if (student == null)
@@ -146,13 +150,52 @@ public class WhatsAppController : BaseController
             return NotFound(new { error = "Estudiante no encontrado" });
         }
 
+        if (string.IsNullOrEmpty(student.PhoneNumber))
+        {
+            return BadRequest(new { error = "El estudiante no tiene número de teléfono registrado" });
+        }
+
+        // Buscar datos automáticamente de la sesión de evaluación pendiente
+        string professorName = request?.ProfessorName ?? "tu docente";
+        string moduleName = request?.ModuleName ?? "el módulo";
+        string subjectName = request?.SubjectName ?? "la materia";
+
+        // Si no se proporcionan datos en el request, buscar de la sesión pendiente
+        if (string.IsNullOrEmpty(request?.ProfessorName) || 
+            string.IsNullOrEmpty(request?.ModuleName) || 
+            string.IsNullOrEmpty(request?.SubjectName))
+        {
+            var pendingSession = await evaluationSessionRepository.GetCurrentSessionForStudent(student.Id);
+            if (pendingSession != null)
+            {
+                professorName = pendingSession.Professor?.FullName ?? professorName;
+                moduleName = pendingSession.Module != null 
+                    ? $"Módulo {pendingSession.Module.ModuleNumber}" 
+                    : moduleName;
+                subjectName = pendingSession.ModuleSubject?.Subject?.Name ?? subjectName;
+                
+                _logger.LogInformation(
+                    "Found pending session for student {StudentId}: Professor={Professor}, Module={Module}, Subject={Subject}",
+                    studentId, professorName, moduleName, subjectName);
+            }
+            else
+            {
+                _logger.LogWarning("No pending session found for student {StudentId}", studentId);
+            }
+        }
+
         var parameters = new Dictionary<string, string>
         {
             { "1", student.FullName ?? "Estudiante" },
-            { "2", request?.ProfessorName ?? "tu docente" },
-            { "3", request?.ModuleName ?? "el módulo" },
-            { "4", request?.SubjectName ?? "la materia" }
+            { "2", professorName },
+            { "3", moduleName },
+            { "4", subjectName }
         };
+
+        _logger.LogInformation(
+            "Sending reminder to {PhoneNumber} with params: {Params}",
+            student.PhoneNumber,
+            string.Join(", ", parameters.Select(p => $"{p.Key}={p.Value}")));
 
         var result = await _whatsAppService.SendTemplateMessageAsync(
             student.PhoneNumber,
@@ -160,7 +203,14 @@ public class WhatsAppController : BaseController
             parameters);
 
         return result.Match(
-            messageId => Ok(new { success = true, messageId, phoneNumber = student.PhoneNumber }),
+            messageId => Ok(new { 
+                success = true, 
+                messageId, 
+                phoneNumber = student.PhoneNumber,
+                professorName,
+                moduleName,
+                subjectName
+            }),
             errors => Problem(errors));
     }
 
