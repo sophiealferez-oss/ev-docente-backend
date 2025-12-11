@@ -210,7 +210,8 @@ public class MetaWhatsAppService : IWhatsAppService
             var jsonContent = JsonSerializer.Serialize(request, _jsonOptions);
             var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-            _logger.LogDebug("Enviando mensaje a Meta API: {Url}", url);
+            _logger.LogInformation("Enviando mensaje a Meta API: {Url}", url);
+            _logger.LogInformation("Request JSON: {Json}", jsonContent);
 
             var response = await _httpClient.PostAsync(url, content, cancellationToken);
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
