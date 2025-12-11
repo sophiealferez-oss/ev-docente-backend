@@ -280,9 +280,15 @@ public class MetaWhatsAppService : IWhatsAppService
         if (parameters == null || parameters.Count == 0)
             return null;
 
+        // Ordenar parámetros por clave numérica para garantizar el orden correcto
+        // Meta espera los parámetros en orden: {{1}}, {{2}}, {{3}}, etc.
         var bodyParams = parameters
+            .OrderBy(p => int.TryParse(p.Key, out var num) ? num : int.MaxValue)
             .Select(p => new TemplateParameter { Type = "text", Text = p.Value })
             .ToList();
+
+        _logger.LogInformation("Template parameters in order: {Params}", 
+            string.Join(", ", bodyParams.Select(p => p.Text)));
 
         return new List<TemplateComponent>
         {
