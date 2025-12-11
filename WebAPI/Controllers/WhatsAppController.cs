@@ -297,11 +297,13 @@ public class WhatsAppController : BaseController
         return Ok(new
         {
             configured = isConfigured,
-            phoneNumberId = !string.IsNullOrEmpty(_options.PhoneNumberId) ? "SET" : "NOT SET",
-            accessToken = !string.IsNullOrEmpty(_options.AccessToken) ? "SET" : "NOT SET",
+            phoneNumberId = !string.IsNullOrEmpty(_options.PhoneNumberId) ? _options.PhoneNumberId : "NOT SET",
+            phoneNumberIdLength = _options.PhoneNumberId?.Length ?? 0,
+            accessToken = !string.IsNullOrEmpty(_options.AccessToken) ? $"SET (length: {_options.AccessToken.Length})" : "NOT SET",
             webhookVerifyToken = !string.IsNullOrEmpty(_options.WebhookVerifyToken) ? "SET" : "NOT SET",
             apiVersion = _options.ApiVersion,
             baseUrl = _options.BaseUrl,
+            messagesUrl = _options.GetMessagesUrl(),
             templates = new
             {
                 evaluationReminder = _options.Templates.EvaluationReminder,

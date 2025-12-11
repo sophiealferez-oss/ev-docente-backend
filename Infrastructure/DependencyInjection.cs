@@ -2,6 +2,7 @@ using Application.Common.Services;
 using Infrastructure.Services;
 using Infrastructure.Services.WhatsApp;
 using Microsoft.Extensions.Http;
+using Microsoft.Extensions.Logging;
 using System.Net;
 using Polly;
 using Polly.Extensions.Http;
@@ -120,6 +121,17 @@ public static class DependencyInjection
             {
                 client.DefaultRequestHeaders.Authorization = 
                     new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", options.AccessToken);
+                
+                // Log para verificar que el token se está configurando
+                var logger = serviceProvider.GetService<ILogger<MetaWhatsAppService>>();
+                logger?.LogInformation("WhatsApp HttpClient configurado con token (primeros 20 chars): {TokenPrefix}...", 
+                    options.AccessToken.Length > 20 ? options.AccessToken[..20] : options.AccessToken);
+                logger?.LogInformation("WhatsApp PhoneNumberId: {PhoneNumberId}", options.PhoneNumberId);
+            }
+            else
+            {
+                var logger = serviceProvider.GetService<ILogger<MetaWhatsAppService>>();
+                logger?.LogWarning("WhatsApp AccessToken está vacío! Verifica las variables de entorno.");
             }
         })
         .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
