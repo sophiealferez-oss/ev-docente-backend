@@ -51,32 +51,59 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
             student.Id.Value, conversation.State);
 
         // FUENTE DE VERDAD: Verificar primero el estado de EvaluationSession
-        // Si hay una sesión asociada, verificar si ya está completada
+        // Si hay una sesión asociada, verificar si está disponible
         if (conversation.CurrentEvaluationSessionId != null)
         {
             var session = await _evaluationSessionRepository.GetByIdAsync(
                 conversation.CurrentEvaluationSessionId, 
                 cancellationToken);
             
-            if (session != null && session.Status == EvaluationSessionStatus.Completed)
+            if (session != null)
             {
-                // Sincronizar el estado de la conversación
-                if (conversation.State != ConversationState.Completed)
+                // Si la sesión está completada, buscar otra
+                if (session.Status == EvaluationSessionStatus.Completed)
                 {
-                    conversation.Complete();
+                    if (conversation.State != ConversationState.Completed)
+                    {
+                        conversation.Complete();
+                    }
+                    
+                    // Buscar si hay una nueva evaluación pendiente
+                    var pendingSession = await _evaluationSessionRepository.GetCurrentSessionForStudent(student.Id);
+                    if (pendingSession != null && pendingSession.Status != EvaluationSessionStatus.Completed)
+                    {
+                        conversation.Reset();
+                        return await HandleIdleStateAsync(conversation, student, content, cancellationToken);
+                    }
+                    
+                    return "Ya completaste tu evaluación anterior. ¡Gracias por tu participación!\n\n" +
+                           "Te notificaremos cuando haya una nueva evaluación disponible.";
                 }
                 
-                // Buscar si hay una nueva evaluación pendiente
-                var pendingSession = await _evaluationSessionRepository.GetCurrentSessionForStudent(student.Id);
-                if (pendingSession != null && pendingSession.Status != EvaluationSessionStatus.Completed)
+                // Validar si la sesión está dentro de su ventana de tiempo
+                var accessValidation = session.ValidateAccess(DateTime.UtcNow);
+                if (accessValidation.IsError)
                 {
-                    // Hay una nueva evaluación, resetear y comenzar
-                    conversation.Reset();
-                    return await HandleIdleStateAsync(conversation, student, content, cancellationToken);
+                    _logger.LogWarning(
+                        "Sesión {SessionId} no disponible: {Error}. Buscando otra sesión disponible.",
+                        session.Id.Value, accessValidation.Errors.First().Description);
+                    
+                    // La sesión actual no está disponible, buscar otra
+                    var availableSession = await _evaluationSessionRepository.GetCurrentSessionForStudent(student.Id);
+                    if (availableSession != null && availableSession.Id != session.Id)
+                    {
+                        _logger.LogInformation(
+                            "Cambiando de sesión {OldSessionId} a {NewSessionId}",
+                            session.Id.Value, availableSession.Id.Value);
+                        
+                        // Resetear y usar la nueva sesión
+                        conversation.Reset();
+                        return await HandleIdleStateAsync(conversation, student, content, cancellationToken);
+                    }
+                    
+                    // No hay otra sesión disponible
+                    return "No tienes evaluaciones disponibles en este momento. Te notificaremos cuando haya una disponible.";
                 }
-                
-                return "Ya completaste tu evaluación anterior. ¡Gracias por tu participación!\n\n" +
-                       "Te notificaremos cuando haya una nueva evaluación disponible.";
             }
         }
 
