@@ -33,8 +33,9 @@ public class MetaWhatsAppService : IWhatsAppService
         _logger = logger;
         _jsonOptions = new JsonSerializerOptions
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            WriteIndented = false
+            PropertyNamingPolicy = null, // Usar los nombres exactos de JsonPropertyName
+            WriteIndented = false,
+            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
         };
     }
 
@@ -278,17 +279,31 @@ public class MetaWhatsAppService : IWhatsAppService
     private List<TemplateComponent>? BuildTemplateComponents(Dictionary<string, string>? parameters)
     {
         if (parameters == null || parameters.Count == 0)
+        {
+            _logger.LogWarning("No parameters provided for template");
             return null;
+        }
+
+        _logger.LogInformation("Raw parameters received: {Params}", 
+            string.Join(", ", parameters.Select(p => $"[{p.Key}]={p.Value}")));
 
         // Ordenar parámetros por clave numérica para garantizar el orden correcto
         // Meta espera los parámetros en orden: {{1}}, {{2}}, {{3}}, etc.
         var bodyParams = parameters
+            .Where(p => !string.IsNullOrEmpty(p.Value)) // Filtrar valores vacíos
             .OrderBy(p => int.TryParse(p.Key, out var num) ? num : int.MaxValue)
             .Select(p => new TemplateParameter { Type = "text", Text = p.Value })
             .ToList();
 
-        _logger.LogInformation("Template parameters in order: {Params}", 
-            string.Join(", ", bodyParams.Select(p => p.Text)));
+        if (bodyParams.Count == 0)
+        {
+            _logger.LogWarning("All parameters were empty or null");
+            return null;
+        }
+
+        _logger.LogInformation("Template parameters built ({Count}): {Params}", 
+            bodyParams.Count,
+            string.Join(", ", bodyParams.Select((p, i) => $"[{i+1}]={p.Text}")));
 
         return new List<TemplateComponent>
         {
