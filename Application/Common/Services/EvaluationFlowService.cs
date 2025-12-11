@@ -67,27 +67,42 @@ public class EvaluationFlowService : IEvaluationFlowService
         EvaluationSession session, 
         CancellationToken cancellationToken)
     {
-        var student = await _studentRepository.GetById(session.StudentId);
-        var professor = await _professorRepository.GetById(session.ProfessorId);
-        var module = await _moduleRepository.GetByIdAsync(session.ModuleId, cancellationToken);
-        var subject = session.ModuleSubject?.Subject;
-        var cut = await _cutRepository.GetByIdAsync(session.CutId, cancellationToken);
+        // Try to use loaded navigation properties first, fallback to repository if null
+        var studentName = session.StudentEnrollment?.Student?.FullName
+            ?? (await _studentRepository.GetById(session.StudentId))?.FullName
+            ?? "Estudiante";
 
-        var welcomeMessage = $"Bienvenido {student?.FullName ?? "Estudiante"}, usted está evaluando al docente {professor?.FullName ?? "Docente"} en el módulo {module?.ModuleNumber ?? 0}, materia {subject?.Name ?? "Materia"}, corte {cut?.CutNumber ?? 0}.";
+        var professorName = session.ProfessorSubject?.Professor?.FullName
+            ?? (await _professorRepository.GetById(session.ProfessorId))?.FullName
+            ?? "Docente";
 
+        var moduleNumber = session.StudentEnrollment?.Module?.ModuleNumber
+            ?? (await _moduleRepository.GetByIdAsync(session.ModuleId, cancellationToken))?.ModuleNumber
+            ?? 0;
+
+        var subjectName = session.ModuleSubject?.Subject?.Name
+            ?? session.StudentEnrollment?.ModuleSubject?.Subject?.Name
+            ?? "Materia";
+
+        var cut = session.Cut ?? await _cutRepository.GetByIdAsync(session.CutId, cancellationToken);
         var cutNumber = cut?.CutNumber ?? 1;
+
+        _logger.LogInformation(
+            "GetWelcomeMessageAsync - Student: {Student}, Professor: {Professor}, Module: {Module}, Subject: {Subject}, Cut: {Cut}",
+            studentName, professorName, moduleNumber, subjectName, cutNumber);
+
         var firstQuestion = await _baseQuestionRepository.GetFirstAsync(cutNumber, cancellationToken);
 
         if (firstQuestion is null)
         {
-            return new EvaluationStepResponse(Completed, null, null, welcomeMessage, null, "text");
+            _logger.LogWarning("No base questions found for cut number {CutNumber}", cutNumber);
+            return new EvaluationStepResponse(Completed, null, null, "No hay preguntas configuradas para este corte.", null, "text");
         }
 
         var totalQuestions = await _baseQuestionRepository.GetTotalCountByCutNumberAsync(cutNumber, cancellationToken);
         var formattedStatement = FormatQuestionStatement(firstQuestion.Statement.Value, cutNumber, firstQuestion.Order, 1, totalQuestions, firstQuestion.QuestionType);
 
         var inputType = firstQuestion.QuestionType == QuestionType.Text ? "text" : "score";
-        var combinedMessage = $"{welcomeMessage}\n\n{formattedStatement}";
 
         // Cambiar el estado a IN_PROGRESS cuando se inicia la evaluación
         if (session.Status == Scheduled)
@@ -96,7 +111,8 @@ public class EvaluationFlowService : IEvaluationFlowService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
-        return new EvaluationStepResponse(InProgress, "Base", firstQuestion.Id.Value, combinedMessage, null, inputType);
+        // Return just the first question, the welcome message was already sent in the template
+        return new EvaluationStepResponse(InProgress, "Base", firstQuestion.Id.Value, formattedStatement, null, inputType);
     }
 
     public async Task<ErrorOr<EvaluationStepResponse>> GetNextUnansweredBaseQuestionAsync(

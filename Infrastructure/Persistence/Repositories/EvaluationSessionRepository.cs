@@ -29,8 +29,18 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
     public new async Task<EvaluationSession?> GetByIdAsync(EvaluationSessionId id, CancellationToken cancellationToken = default)
     {
         return await DbContext.Set<EvaluationSession>()
+            .AsSplitQuery()
             .Include(es => es.StudentEnrollment)
+                .ThenInclude(se => se.Student)
+            .Include(es => es.StudentEnrollment)
+                .ThenInclude(se => se.Module)
+            .Include(es => es.StudentEnrollment)
+                .ThenInclude(se => se.ModuleSubject!)
+                    .ThenInclude(ms => ms.Subject)
             .Include(es => es.ProfessorSubject)
+                .ThenInclude(ps => ps.Professor)
+            .Include(es => es.ModuleSubject!)
+                .ThenInclude(ms => ms.Subject)
             .Include(es => es.Cut)
             .FirstOrDefaultAsync(es => es.Id == id, cancellationToken);
     }
@@ -83,16 +93,26 @@ internal sealed class EvaluationSessionRepository : Repository<EvaluationSession
 
     public async Task<EvaluationSession?> GetCurrentSessionForStudent(StudentId studentId)
     {
-        var spec = new BaseSpecification<EvaluationSession>(es =>
-            es.StudentEnrollment.StudentId == studentId &&
-            !es.IsDeleted &&
-            (es.Status == InProgress || es.Status == Scheduled));
-
-        spec.AddInclude(es => es.StudentEnrollment);
-        spec.AddInclude(es => es.ProfessorSubject);
-        spec.AddOrderByDescending(es => es.RegisteredAt);
-
-        return await FirstOrDefaultAsync(spec);
+        // Use direct query with all includes to ensure relationships are loaded
+        return await DbContext.Set<EvaluationSession>()
+            .AsSplitQuery()
+            .Include(es => es.StudentEnrollment)
+                .ThenInclude(se => se.Student)
+            .Include(es => es.StudentEnrollment)
+                .ThenInclude(se => se.ModuleSubject!)
+                    .ThenInclude(ms => ms.Subject)
+            .Include(es => es.StudentEnrollment)
+                .ThenInclude(se => se.Module)
+            .Include(es => es.ProfessorSubject)
+                .ThenInclude(ps => ps.Professor)
+            .Include(es => es.Cut)
+            .Include(es => es.ModuleSubject!)
+                .ThenInclude(ms => ms.Subject)
+            .Where(es => es.StudentEnrollment.StudentId == studentId &&
+                        !es.IsDeleted &&
+                        (es.Status == InProgress || es.Status == Scheduled))
+            .OrderByDescending(es => es.RegisteredAt)
+            .FirstOrDefaultAsync();
     }
 
     public async Task<EvaluationSession?> GetByStudentEnrollmentAndCut(

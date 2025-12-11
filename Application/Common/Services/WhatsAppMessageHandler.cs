@@ -83,6 +83,12 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
         string content,
         CancellationToken cancellationToken)
     {
+        // Si el usuario escribió INICIAR o 1 directamente, iniciar la evaluación
+        if (_commandOptions.IsStartCommand(content))
+        {
+            return await StartEvaluationDirectlyAsync(conversation, student, cancellationToken);
+        }
+
         // Buscar evaluaciones pendientes para el estudiante
         var pendingSession = await _evaluationSessionRepository.GetCurrentSessionForStudent(student.Id);
 
@@ -91,18 +97,38 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
             return "No tienes evaluaciones pendientes en este momento. Te notificaremos cuando haya una disponible.";
         }
 
-        // Configurar la conversación para la evaluación
+        // Si ya recibió el template y respondió cualquier cosa, iniciar directamente
+        // (El template ya tiene toda la info, no necesita volver a mostrarla)
         var totalQuestions = await GetTotalQuestionsForSessionAsync(pendingSession, cancellationToken);
-        conversation.SetAwaitingStart(
-            pendingSession.Id, 
+        conversation.StartEvaluation(
+            pendingSession.Id,
+            totalQuestions,
             pendingSession.ScheduleExpiresAt ?? DateTime.UtcNow.AddDays(7));
 
-        var professorName = pendingSession.Professor?.FullName ?? "tu profesor";
-        var subjectName = pendingSession.ModuleSubject?.Subject?.Name ?? "la materia";
+        // Obtener la primera pregunta directamente
+        return await GetNextQuestionAsync(conversation, student, pendingSession, cancellationToken);
+    }
 
-        return $"Tienes una evaluación pendiente para *{professorName}* en *{subjectName}*.\n\n" +
-               $"Responde *INICIAR* o *1* para comenzar la evaluación.\n\n" +
-               $"_La evaluación consta de {totalQuestions} preguntas y tomará aproximadamente 5 minutos._";
+    private async Task<ErrorOr<string>> StartEvaluationDirectlyAsync(
+        WhatsAppConversation conversation,
+        Student student,
+        CancellationToken cancellationToken)
+    {
+        var pendingSession = await _evaluationSessionRepository.GetCurrentSessionForStudent(student.Id);
+
+        if (pendingSession == null)
+        {
+            return "No tienes evaluaciones pendientes en este momento. Te notificaremos cuando haya una disponible.";
+        }
+
+        var totalQuestions = await GetTotalQuestionsForSessionAsync(pendingSession, cancellationToken);
+        conversation.StartEvaluation(
+            pendingSession.Id,
+            totalQuestions,
+            pendingSession.ScheduleExpiresAt ?? DateTime.UtcNow.AddDays(7));
+
+        // Obtener la primera pregunta directamente
+        return await GetNextQuestionAsync(conversation, student, pendingSession, cancellationToken);
     }
 
     private async Task<ErrorOr<string>> HandleAwaitingStartAsync(
@@ -111,16 +137,17 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
         string content,
         CancellationToken cancellationToken)
     {
-        if (!_commandOptions.IsStartCommand(content))
+        // Aceptar cualquier respuesta para iniciar (ya que el template ya explicó todo)
+        // Solo verificar comandos especiales
+        if (_commandOptions.IsCancelCommand(content))
         {
-            return "Para comenzar la evaluación, responde *INICIAR* o *1*.\n\n" +
-                   "Si necesitas ayuda, escribe *AYUDA*.";
+            return await HandleCancelCommandAsync(conversation, cancellationToken);
         }
 
         if (conversation.CurrentEvaluationSessionId == null)
         {
-            conversation.Reset();
-            return "Ocurrió un error. Por favor, escribe cualquier mensaje para reiniciar.";
+            // Intentar buscar sesión pendiente
+            return await StartEvaluationDirectlyAsync(conversation, student, cancellationToken);
         }
 
         // Iniciar la evaluación
@@ -307,10 +334,13 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
                    "Tu opinión es muy importante para mejorar la calidad educativa.";
         }
 
+        // Check for both "rating" and "score" since the service returns "score"
+        var inputTypeLower = step.InputType?.ToLowerInvariant();
+        var isRating = inputTypeLower == "rating" || inputTypeLower == "score";
+
         // Configurar la siguiente pregunta
         if (step.QuestionId.HasValue)
         {
-            var isRating = step.InputType?.ToLowerInvariant() == "rating";
             conversation.SetCurrentQuestion(
                 step.QuestionId.Value,
                 step.QuestionType ?? "Base",
@@ -321,11 +351,9 @@ public class WhatsAppMessageHandler : IWhatsAppMessageHandler
         var progressText = $"*Pregunta {conversation.QuestionIndex} de {conversation.TotalQuestions}*\n\n";
         var questionText = step.Statement ?? "Pregunta no disponible";
 
-        if (step.InputType?.ToLowerInvariant() == "rating")
+        if (isRating)
         {
-            return progressText + questionText + "\n\n" +
-                   "_Responde con un número del 1 al 5:_\n" +
-                   "1 = Muy deficiente\n2 = Deficiente\n3 = Regular\n4 = Bueno\n5 = Excelente";
+            return progressText + questionText;
         }
         else
         {
