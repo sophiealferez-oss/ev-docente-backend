@@ -140,9 +140,19 @@ if (autoMigrate)
     
     try
     {
-        logger.LogInformation("Applying database migrations...");
-        await dbContext.Database.MigrateAsync();
-        logger.LogInformation("Database migrations applied successfully.");
+        // Check if using a relational database (not InMemory for tests)
+        if (dbContext.Database.IsRelational())
+        {
+            logger.LogInformation("Applying database migrations...");
+            await dbContext.Database.MigrateAsync();
+            logger.LogInformation("Database migrations applied successfully.");
+        }
+        else
+        {
+            logger.LogInformation("Using non-relational database, ensuring database is created...");
+            await dbContext.Database.EnsureCreatedAsync();
+            logger.LogInformation("Database created successfully.");
+        }
     }
     catch (Exception ex)
     {
@@ -179,3 +189,6 @@ app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();
+
+// Make Program class visible for integration tests
+public partial class Program { }
