@@ -420,6 +420,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("scheduled_date_time");
 
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_shift");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -464,6 +468,8 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ScheduledDateTime")
                         .HasDatabaseName("IX_EvalSession_ScheduledDateTime");
+
+                    b.HasIndex("ShiftId");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_EvalSession_Status");
@@ -1008,6 +1014,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id_student");
 
+                    b.Property<Guid>("StudentShiftId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_student_shift");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ModuleId");
@@ -1018,6 +1028,8 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ProgramId");
 
+                    b.HasIndex("StudentShiftId");
+
                     b.HasIndex("StudentId", "ModuleSubjectId")
                         .HasDatabaseName("IX_StudentEnroll_Student_ModuleSubject");
 
@@ -1025,6 +1037,27 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("IX_StudentEnroll_Student_Program_Period");
 
                     b.ToTable("student_enrollments", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.StudentShift", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShiftId");
+
+                    b.HasIndex("StudentId", "ShiftId")
+                        .IsUnique();
+
+                    b.ToTable("StudentShifts", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Students.Student", b =>
@@ -1061,10 +1094,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("phone_number");
 
-                    b.Property<Guid>("ShiftId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id_shift");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1080,8 +1109,6 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Student_PhoneNumber_Unique")
                         .HasFilter("\"is_deleted\" = false");
-
-                    b.HasIndex("ShiftId");
 
                     b.ToTable("students", (string)null);
                 });
@@ -1581,6 +1608,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.Shifts.Shift", "Shift")
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domain.Entities.StudentEnrollments.StudentEnrollment", "StudentEnrollment")
                         .WithMany()
                         .HasForeignKey("StudentEnrollmentId")
@@ -1606,6 +1639,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProfessorSubject");
 
                     b.Navigation("Program");
+
+                    b.Navigation("Shift");
 
                     b.Navigation("Student");
 
@@ -1773,6 +1808,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.StudentShift", "StudentShift")
+                        .WithMany()
+                        .HasForeignKey("StudentShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Module");
 
                     b.Navigation("ModuleSubject");
@@ -1782,17 +1823,27 @@ namespace Infrastructure.Migrations
                     b.Navigation("Program");
 
                     b.Navigation("Student");
+
+                    b.Navigation("StudentShift");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Students.Student", b =>
+            modelBuilder.Entity("Domain.Entities.StudentShift", b =>
                 {
                     b.HasOne("Domain.Entities.Shifts.Shift", "Shift")
                         .WithMany()
                         .HasForeignKey("ShiftId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Students.Student", "Student")
+                        .WithMany("StudentShifts")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Shift");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("Domain.Entities.SubjectSummaries.SubjectSummary", b =>
@@ -1948,6 +1999,11 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.Programs.Program", b =>
                 {
                     b.Navigation("Periods");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Students.Student", b =>
+                {
+                    b.Navigation("StudentShifts");
                 });
 
             modelBuilder.Entity("Domain.Entities.Subjects.Subject", b =>

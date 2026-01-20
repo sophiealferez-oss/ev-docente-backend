@@ -7,6 +7,7 @@ using Domain.Entities.Cuts;
 using Domain.Entities.Professors;
 using Domain.Entities.StudentEnrollments;
 using Domain.Entities.ProfessorSubjects;
+using Domain.Entities.Shifts;
 using Domain.Primitives;
 using Domain.Entities.BaseQuestionAnswers;
 using Domain.Entities.CustomQuestionAnswers;
@@ -32,6 +33,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
     public ModuleSubjectId ModuleSubjectId { get; private set; }
     public CutId CutId { get; private set; }
     public ProfessorId ProfessorId { get; private set; }
+    public ShiftId ShiftId { get; private set; }  // Nuevo campo
     public DateTime RegisteredAt { get; private set; }
     public DateTime? ScheduledDateTime { get; private set; }
     public DateTime? ScheduleExpiresAt { get; private set; }
@@ -53,6 +55,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
     public Domain.Entities.Modules.Module Module { get; private set; } = null!;
     public ModuleSubject ModuleSubject { get; private set; } = null!;
     public Professor Professor { get; private set; } = null!;
+    public Shift Shift { get; private set; } = null!;  // Nueva relación
 
     public ICollection<BaseQuestionAnswer> BaseQuestionAnswers { get; private set; } = new List<BaseQuestionAnswer>();
     public ICollection<CustomQuestionAnswer> CustomQuestionAnswers { get; private set; } = new List<CustomQuestionAnswer>();
@@ -68,6 +71,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
         ModuleSubjectId = default!;
         CutId = default!;
         ProfessorId = default!;
+        ShiftId = default!;  // Nuevo campo
         Status = default!;
     }
 
@@ -81,7 +85,8 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
         PeriodId periodId,
         ModuleId moduleId,
         ModuleSubjectId moduleSubjectId,
-        ProfessorId professorId)
+        ProfessorId professorId,
+        ShiftId shiftId)
         : base(id)
     {
         StudentEnrollmentId = studentEnrollmentId;
@@ -93,6 +98,7 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
         ModuleId = moduleId;
         ModuleSubjectId = moduleSubjectId;
         ProfessorId = professorId;
+        ShiftId = shiftId;  // Nuevo campo
         RegisteredAt = DateTime.UtcNow;
         ScheduledDateTime = null;
         ScheduleExpiresAt = null;
@@ -111,7 +117,8 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
         PeriodId periodId,
         ModuleId moduleId,
         ModuleSubjectId moduleSubjectId,
-        ProfessorId professorId)
+        ProfessorId professorId,
+        ShiftId shiftId)
     {
         var evaluationSession = new EvaluationSession(
             id,
@@ -123,7 +130,8 @@ public sealed class EvaluationSession : AggregateRoot<EvaluationSessionId>
             periodId,
             moduleId,
             moduleSubjectId,
-            professorId);
+            professorId,
+            shiftId);
 
         // Emitir evento de dominio
         evaluationSession.AddDomainEvent(new EvaluationSessionCreatedDomainEvent(

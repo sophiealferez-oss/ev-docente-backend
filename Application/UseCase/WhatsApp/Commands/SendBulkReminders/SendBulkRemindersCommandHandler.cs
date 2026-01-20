@@ -76,7 +76,7 @@ public sealed class SendBulkRemindersCommandHandler
         if (request.ShiftId.HasValue)
         {
             pendingSessions = pendingSessions
-                .Where(s => s.Student?.ShiftId.Value == request.ShiftId.Value)
+                .Where(s => s.StudentEnrollment?.StudentShift.ShiftId.Value == request.ShiftId.Value)
                 .ToList();
         }
 

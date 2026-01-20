@@ -6,6 +6,8 @@ using Domain.Entities.Periods;
 using Domain.Entities.Modules;
 using Domain.Entities.Subjects;
 using Domain.Entities.ModuleSubjects; // Added
+using Domain.Entities.Shifts;
+using Domain.ValueObjects;
 
 namespace Application.UseCase.StudentEnrollments.Commands.Update;
 
@@ -34,6 +36,7 @@ public class UpdateStudentEnrollmentCommandHandler : IRequestHandler<UpdateStude
             new ProgramId(request.ProgramId),
             new PeriodId(request.PeriodId),
             new ModuleId(request.ModuleId),
+            new StudentShiftId(request.StudentShiftId),
             request.ModuleSubjectId.HasValue ? new ModuleSubjectId(request.ModuleSubjectId.Value) : null
         );
 

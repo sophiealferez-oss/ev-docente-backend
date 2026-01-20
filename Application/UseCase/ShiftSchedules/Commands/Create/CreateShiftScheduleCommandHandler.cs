@@ -203,7 +203,8 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
                 enrollment.PeriodId,
                 enrollment.ModuleId,
                 professorSubject.ModuleSubjectId,
-                professorSubject.ProfessorId);
+                professorSubject.ProfessorId,
+                enrollment.StudentShift.ShiftId);
 
             if (sessionResult.IsError)
             {
@@ -241,7 +242,7 @@ public class CreateShiftScheduleCommandHandler : IRequestHandler<CreateShiftSche
                 continue;
             }
 
-            if (session.StudentEnrollment?.Student?.ShiftId != shiftSchedule.ShiftId)
+            if (session.StudentEnrollment?.StudentShift.ShiftId != shiftSchedule.ShiftId)
             {
                 continue;
             }

@@ -7,24 +7,16 @@ namespace Application.UseCase.Students.Commands.Create;
 public class CreateStudentCommandHandler : IRequestHandler<CreateStudentCommand, ErrorOr<Guid>>
 {
     private readonly IStudentRepository _studentRepository;
-    private readonly IShiftRepository _shiftRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public CreateStudentCommandHandler(IStudentRepository studentRepository, IShiftRepository shiftRepository, IUnitOfWork unitOfWork)
+    public CreateStudentCommandHandler(IStudentRepository studentRepository, IUnitOfWork unitOfWork)
     {
         _studentRepository = studentRepository;
-        _shiftRepository = shiftRepository;
         _unitOfWork = unitOfWork;
     }
 
     public async Task<ErrorOr<Guid>> Handle(CreateStudentCommand request, CancellationToken cancellationToken)
     {
-        var shift = await _shiftRepository.GetById(new ShiftId(request.ShiftId));
-        if (shift is null)
-        {
-            return Errors.Shift.NotFound;
-        }
-
         if (!string.IsNullOrEmpty(request.Document))
         {
             var existingStudent = await _studentRepository.GetByDocumentAsync(request.Document);
@@ -45,7 +37,6 @@ public class CreateStudentCommandHandler : IRequestHandler<CreateStudentCommand,
 
         var studentResult = Student.Create(
             new StudentId(Guid.NewGuid()),
-            new ShiftId(request.ShiftId),
             request.Document,
             request.PhoneNumber,
             request.FullName

@@ -15,7 +15,16 @@ public class GetAllEvaluationSessionsQueryHandler : IRequestHandler<GetAllEvalua
 
     public async Task<PaginatedList<EvaluationSessionResponse>> Handle(GetAllEvaluationSessionsQuery request, CancellationToken cancellationToken)
     {
-        var spec = new BaseSpecification<EvaluationSession>(es => !es.IsDeleted);
+        // Si se proporciona un estado, filtramos por estado; de lo contrario, no filtramos por estado
+        BaseSpecification<EvaluationSession> spec;
+        if (!string.IsNullOrEmpty(request.Status))
+        {
+            spec = new BaseSpecification<EvaluationSession>(es => !es.IsDeleted && es.Status == request.Status);
+        }
+        else
+        {
+            spec = new BaseSpecification<EvaluationSession>(es => !es.IsDeleted);
+        }
 
         // Ordenar por fecha de registro descendente para mostrar las más recientes primero
         spec.AddOrderByDescending(es => es.RegisteredAt);

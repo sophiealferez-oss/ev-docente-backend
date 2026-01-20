@@ -395,7 +395,8 @@ public class ActivateModuleCutCommandHandler : IRequestHandler<ActivateModuleCut
                 enrollment.PeriodId,
                 enrollment.ModuleId,
                 professorSubject.ModuleSubjectId,
-                professorSubject.ProfessorId);
+                professorSubject.ProfessorId,
+                enrollment.StudentShift.ShiftId);
 
             if (sessionResult.IsError)
             {

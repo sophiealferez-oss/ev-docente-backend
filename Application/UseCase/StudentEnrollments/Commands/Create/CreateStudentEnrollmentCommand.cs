@@ -8,5 +8,6 @@ public sealed record CreateStudentEnrollmentCommand(
     Guid ProgramId,
     Guid PeriodId,
     Guid ModuleId,
+    Guid StudentShiftId,
     Guid? ModuleSubjectId
 ) : ICommand<Guid>;

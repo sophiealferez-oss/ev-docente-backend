@@ -1,5 +1,4 @@
 using Domain.Entities.Students;
-using Domain.Entities.Shifts;
 using Domain.DomainErrors;
 
 namespace Application.UseCase.Students.Commands.Update;
@@ -7,13 +6,11 @@ namespace Application.UseCase.Students.Commands.Update;
 public class UpdateStudentCommandHandler : IRequestHandler<UpdateStudentCommand, ErrorOr<Unit>>
 {
     private readonly IStudentRepository _studentRepository;
-    private readonly IShiftRepository _shiftRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public UpdateStudentCommandHandler(IStudentRepository studentRepository, IShiftRepository shiftRepository, IUnitOfWork unitOfWork)
+    public UpdateStudentCommandHandler(IStudentRepository studentRepository, IUnitOfWork unitOfWork)
     {
         _studentRepository = studentRepository;
-        _shiftRepository = shiftRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -23,12 +20,6 @@ public class UpdateStudentCommandHandler : IRequestHandler<UpdateStudentCommand,
         if (student is null)
         {
             return Errors.Student.NotFound;
-        }
-
-        var shift = await _shiftRepository.GetById(new ShiftId(request.ShiftId));
-        if (shift is null)
-        {
-            return Errors.Shift.NotFound;
         }
 
         if (!string.IsNullOrEmpty(request.PhoneNumber))
@@ -41,8 +32,7 @@ public class UpdateStudentCommandHandler : IRequestHandler<UpdateStudentCommand,
         }
 
         student.Update(
-            new ShiftId(request.ShiftId), 
-            request.Document, 
+            request.Document,
             request.PhoneNumber
         );
 

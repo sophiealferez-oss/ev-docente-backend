@@ -8,7 +8,6 @@ public class UpdateStudentCommandValidator : AbstractValidator<UpdateStudentComm
 {
     public UpdateStudentCommandValidator()
     {
-        RuleFor(x => x.ShiftId).NotEmpty();
         RuleFor(x => x.Document)
             .NotEmpty().WithMessage(Errors.Student.DocumentCannotBeEmpty.Description)
             .MinimumLength(6).WithMessage(Errors.Student.DocumentTooShort.Description)

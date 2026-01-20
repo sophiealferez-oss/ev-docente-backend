@@ -17,10 +17,6 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             studentId => studentId.Value,
             value => new StudentId(value)).HasColumnName("id_student");
 
-        builder.Property(s => s.ShiftId).HasConversion(
-            shiftId => shiftId.Value,
-            value => new ShiftId(value)).HasColumnName("id_shift");
-
         builder.Property(s => s.Document).HasColumnName("document");
         builder.HasIndex(s => s.Document)
             .IsUnique()
@@ -32,16 +28,16 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             .IsUnique()
             .HasFilter("\"is_deleted\" = false")
             .HasDatabaseName("IX_Student_PhoneNumber_Unique");
-        
+
         builder.Property(s => s.FullName).HasColumnName("full_name");
         builder.Property(s => s.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
         builder.Property(s => s.CreatedAt).HasColumnName("created_at");
         builder.Property(s => s.UpdatedAt).HasColumnName("updated_at");
         builder.Property(s => s.DeletedAt).HasColumnName("deleted_at");
 
-        builder.HasOne(s => s.Shift)
-            .WithMany()
-            .HasForeignKey(s => s.ShiftId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(s => s.StudentShifts)
+            .WithOne(ss => ss.Student)
+            .HasForeignKey(ss => ss.StudentId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -102,8 +102,9 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
                 // If not, we might need to load it explicitly or adjust repository fetches.
                 if (professorSubject.ModuleSubject?.Subject != null)
                 {
+                    // Usar el ShiftId del StudentEnrollment en lugar del estudiante directamente
                     var shiftSchedule = await _shiftScheduleRepository.GetByShiftIdAndSubjectOrderAndCutId(
-                        existingStudent.ShiftId,
+                        studentEnrollment.StudentShift.ShiftId,
                         professorSubject.ModuleSubject.SubjectNumber, // Use new path
                         cut.Id);
 
@@ -128,7 +129,8 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
             studentEnrollment.PeriodId,
             studentEnrollment.ModuleId,
             professorSubject.ModuleSubjectId, // Changed to ModuleSubjectId
-            professorSubject.ProfessorId
+            professorSubject.ProfessorId,
+            studentEnrollment.StudentShift.ShiftId
         );
 
         if (evaluationSessionResult.IsError)
@@ -146,15 +148,20 @@ public class CreateEvaluationSessionCommandHandler : IRequestHandler<CreateEvalu
             // If not, we might need to load it explicitly or adjust repository fetches.
             if (professorSubject.ModuleSubject?.Subject != null)
             {
-                var shiftSchedule = await _shiftScheduleRepository.GetByShiftIdAndSubjectOrderAndCutId(
-                    student.ShiftId,
-                    professorSubject.ModuleSubject.SubjectNumber, // Use new path
-                    cut.Id);
-
-                if (shiftSchedule != null)
+                // Acceder al StudentEnrollment para obtener el ShiftId
+                var enrollment = await _studentEnrollmentRepository.GetById(evaluationSession.StudentEnrollmentId);
+                if (enrollment != null)
                 {
-                    var evaluationWindow = shiftSchedule.CalculateEvaluationWindow();
-                    evaluationSession.ScheduleEvaluation(evaluationWindow.StartUtc, evaluationWindow.EndUtc);
+                    var shiftSchedule = await _shiftScheduleRepository.GetByShiftIdAndSubjectOrderAndCutId(
+                        enrollment.StudentShift.ShiftId,
+                        professorSubject.ModuleSubject.SubjectNumber, // Use new path
+                        cut.Id);
+
+                    if (shiftSchedule != null)
+                    {
+                        var evaluationWindow = shiftSchedule.CalculateEvaluationWindow();
+                        evaluationSession.ScheduleEvaluation(evaluationWindow.StartUtc, evaluationWindow.EndUtc);
+                    }
                 }
             }
         }

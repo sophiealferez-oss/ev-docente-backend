@@ -22,9 +22,9 @@ public class EvaluationSessionController : BaseController
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters pagination, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters pagination, [FromQuery] string? status, CancellationToken cancellationToken)
     {
-        var query = new GetAllEvaluationSessionsQuery(pagination);
+        var query = new GetAllEvaluationSessionsQuery(pagination, status);
         var result = await _sender.Send(query, cancellationToken);
 
         return Ok(result);

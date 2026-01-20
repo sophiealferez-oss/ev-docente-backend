@@ -10,5 +10,6 @@ public record UpdateStudentEnrollmentCommand(
     Guid ProgramId,
     Guid PeriodId,
     Guid ModuleId,
+    Guid StudentShiftId,
     Guid? ModuleSubjectId
 ) : IRequest<ErrorOr<Unit>>;

@@ -5,7 +5,9 @@ using Domain.Entities.Periods;
 using Domain.Entities.StudentEnrollments;
 using Domain.Entities.Students;
 using Domain.Entities.ModuleSubjects;
+using Domain.Entities.Shifts;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Domain.ValueObjects;
 
 namespace Infrastructure.Persistence.Configurations;
 
@@ -41,6 +43,9 @@ public class StudentEnrollmentConfiguration : IEntityTypeConfiguration<StudentEn
             moduleSubjectId => moduleSubjectId == null ? (Guid?)null : moduleSubjectId.Value,
             value => value == null ? null : new ModuleSubjectId(value.Value)).HasColumnName("id_module_subject");
 
+        builder.Property(se => se.StudentShiftId).HasConversion(
+            studentShiftId => studentShiftId.Value,
+            value => new StudentShiftId(value)).HasColumnName("id_student_shift");
 
 
         builder.Property(se => se.EnrolledAt).HasColumnName("enrolled_at");
@@ -69,6 +74,11 @@ public class StudentEnrollmentConfiguration : IEntityTypeConfiguration<StudentEn
         builder.HasOne(se => se.ModuleSubject)
             .WithMany()
             .HasForeignKey(se => se.ModuleSubjectId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(se => se.StudentShift)
+            .WithMany()
+            .HasForeignKey(se => se.StudentShiftId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Índice compuesto para búsquedas frecuentes por Student y ModuleSubject

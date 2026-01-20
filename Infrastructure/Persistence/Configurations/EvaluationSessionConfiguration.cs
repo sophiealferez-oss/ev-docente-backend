@@ -9,6 +9,7 @@ using Domain.Entities.Students;
 using Domain.Entities.ModuleSubjects;
 using Domain.Entities.StudentEnrollments;
 using Domain.Entities.ProfessorSubjects;
+using Domain.Entities.Shifts;
 using Infrastructure.Persistence.ValueConverters;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using static Domain.Entities.EvaluationSessions.EvaluationSessionStatus;
@@ -64,6 +65,10 @@ public class EvaluationSessionConfiguration : IEntityTypeConfiguration<Evaluatio
         builder.Property(es => es.ProfessorId).HasConversion(
             professorId => professorId.Value,
             value => new ProfessorId(value)).HasColumnName("id_professor");
+
+        builder.Property(es => es.ShiftId).HasConversion(
+            shiftId => shiftId.Value,
+            value => new ShiftId(value)).HasColumnName("id_shift");
 
         builder.Property(es => es.RegisteredAt).HasColumnName("registered_at");
         builder.Property(es => es.ScheduledDateTime).HasColumnName("scheduled_date_time");
@@ -123,6 +128,11 @@ public class EvaluationSessionConfiguration : IEntityTypeConfiguration<Evaluatio
         builder.HasOne(es => es.Professor)
             .WithMany()
             .HasForeignKey(es => es.ProfessorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(es => es.Shift)
+            .WithMany()
+            .HasForeignKey(es => es.ShiftId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Índice en ScheduledDateTime para queries del EvaluationSchedulerService

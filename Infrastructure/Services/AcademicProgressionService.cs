@@ -218,7 +218,8 @@ public class AcademicProgressionService : IAcademicProgressionService
             studentEnrollment.PeriodId,
             studentEnrollment.ModuleId,
             professorSubject.ModuleSubjectId,
-            professorSubject.ProfessorId);
+            professorSubject.ProfessorId,
+            studentEnrollment.StudentShift.ShiftId);
 
         if (evaluationSessionResult.IsError)
         {
@@ -238,7 +239,7 @@ public class AcademicProgressionService : IAcademicProgressionService
             var subjectOrder = nextModuleSubject.SubjectNumber;
 
             var nextCutSchedule = await _shiftScheduleRepository.GetByShiftIdAndSubjectOrderAndCutId(
-                student.ShiftId,
+                studentEnrollment.StudentShift.ShiftId,
                 subjectOrder,
                 nextCutId);
 

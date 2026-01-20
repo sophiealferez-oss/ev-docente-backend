@@ -21,9 +21,12 @@ public class GetStudentByIdQueryHandler : IRequestHandler<GetStudentByIdQuery, E
             return Errors.Student.NotFound;
         }
 
+        // Tomar la primera jornada del estudiante como referencia principal
+        var shiftId = student.StudentShifts?.FirstOrDefault()?.ShiftId?.Value;
+
         return new StudentResponse(
             student.Id.Value,
-            student.ShiftId?.Value,
+            shiftId,
             student.Document,
             student.PhoneNumber,
             student.FullName,

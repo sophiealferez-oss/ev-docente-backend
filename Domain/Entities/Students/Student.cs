@@ -6,7 +6,6 @@ namespace Domain.Entities.Students;
 
 public sealed class Student : AggregateRoot<StudentId>
 {
-    public ShiftId ShiftId { get; private set; }
     public string Document { get; private set; }
     public string PhoneNumber { get; private set; }
     public string? FullName { get; private set; }
@@ -15,14 +14,13 @@ public sealed class Student : AggregateRoot<StudentId>
     public DateTime? UpdatedAt { get; private set; }
     public DateTime? DeletedAt { get; private set; }
 
-    public Shift? Shift { get; private set; }
+    public ICollection<StudentShift> StudentShifts { get; private set; } = new List<StudentShift>();
 
     /// <summary>
     /// Constructor privado para EF Core
     /// </summary>
     private Student() : base()
     {
-        ShiftId = default!;
         Document = string.Empty;
         PhoneNumber = string.Empty;
         IsDeleted = false;
@@ -32,10 +30,9 @@ public sealed class Student : AggregateRoot<StudentId>
     /// <summary>
     /// Constructor privado usado por el factory method
     /// </summary>
-    private Student(StudentId id, ShiftId shiftId, string document, string phoneNumber, string? fullName = null)
+    private Student(StudentId id, string document, string phoneNumber, string? fullName = null)
         : base(id)
     {
-        ShiftId = shiftId;
         Document = document;
         PhoneNumber = phoneNumber;
         FullName = fullName;
@@ -46,7 +43,7 @@ public sealed class Student : AggregateRoot<StudentId>
     /// <summary>
     /// Factory method para crear un estudiante con validaciones
     /// </summary>
-    public static ErrorOr<Student> Create(StudentId id, ShiftId shiftId, string document, string phoneNumber, string? fullName = null)
+    public static ErrorOr<Student> Create(StudentId id, string document, string phoneNumber, string? fullName = null)
     {
         if (string.IsNullOrWhiteSpace(document))
         {
@@ -58,12 +55,11 @@ public sealed class Student : AggregateRoot<StudentId>
             return Error.Validation("Student.PhoneNumberRequired", "El número de teléfono es requerido.");
         }
 
-        return new Student(id, shiftId, document, phoneNumber, fullName);
+        return new Student(id, document, phoneNumber, fullName);
     }
 
-    public void Update(ShiftId shiftId, string document, string phoneNumber, string? fullName = null)
+    public void Update(string document, string phoneNumber, string? fullName = null)
     {
-        ShiftId = shiftId;
         Document = document;
         PhoneNumber = phoneNumber;
         FullName = fullName;

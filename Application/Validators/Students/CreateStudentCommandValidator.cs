@@ -2,8 +2,7 @@
 
 using Application.UseCase.Students.Commands.Create;
 using Domain.DomainErrors;
-
-
+using FluentValidation;
 
 namespace Application.UseCase.Students.Commands.Create;
 
@@ -11,7 +10,6 @@ public class CreateStudentCommandValidator : AbstractValidator<CreateStudentComm
 {
     public CreateStudentCommandValidator()
     {
-        RuleFor(x => x.ShiftId).NotEmpty();
         RuleFor(x => x.Document)
             .NotEmpty().WithMessage(Errors.Student.DocumentCannotBeEmpty.Description)
             .MinimumLength(6).WithMessage(Errors.Student.DocumentTooShort.Description)

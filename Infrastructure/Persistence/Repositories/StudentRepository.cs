@@ -54,7 +54,7 @@ public class StudentRepository : Repository<Student, StudentId>, IStudentReposit
     public async Task<IReadOnlyList<Student>> GetStudentsByShiftId(Domain.Entities.Shifts.ShiftId shiftId, CancellationToken cancellationToken = default)
     {
         return await DbContext.Students
-            .Where(s => s.ShiftId == shiftId)
+            .Where(s => s.StudentShifts.Any(ss => ss.ShiftId == shiftId))
             .ToListAsync(cancellationToken);
     }
 }

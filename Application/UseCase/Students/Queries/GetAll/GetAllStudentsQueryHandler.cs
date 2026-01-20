@@ -39,7 +39,7 @@ public class GetAllStudentsQueryHandler : IRequestHandler<GetAllStudentsQuery, P
 
         if (filters.ShiftId.HasValue)
         {
-            predicate = predicate.And(s => s.ShiftId.Value == filters.ShiftId.Value);
+            predicate = predicate.And(s => s.StudentShifts.Any(ss => ss.ShiftId.Value == filters.ShiftId.Value));
         }
 
 
@@ -56,7 +56,7 @@ public class GetAllStudentsQueryHandler : IRequestHandler<GetAllStudentsQuery, P
 
         var studentResponses = students.Select(s => new StudentResponse(
             s.Id.Value,
-            s.ShiftId == null ? null : s.ShiftId.Value,
+            s.StudentShifts?.FirstOrDefault()?.ShiftId?.Value,
             s.Document,
             s.PhoneNumber,
             s.FullName,

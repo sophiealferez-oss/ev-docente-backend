@@ -28,10 +28,11 @@ public class StudentEnrollmentRepository : Repository<StudentEnrollment, Student
     {
         return await DbContext.StudentEnrollments
             .Include(se => se.Student)
+            .Include(se => se.StudentShift)
             .Where(se =>
                 !se.IsDeleted &&
                 se.ModuleSubjectId == moduleSubjectId &&
-                se.Student.ShiftId == shiftId)
+                se.StudentShift.ShiftId == shiftId)
             .ToListAsync(cancellationToken);
     }
 

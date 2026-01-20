@@ -2,7 +2,9 @@ using Domain.Common.Querying;
 
 namespace Application.UseCase.EvaluationSessions.Queries.GetAll;
 
-public record GetAllEvaluationSessionsQuery(PaginationParameters Pagination) : IRequest<PaginatedList<EvaluationSessionResponse>>;
+public record GetAllEvaluationSessionsQuery(
+    PaginationParameters Pagination,
+    string? Status = null) : IRequest<PaginatedList<EvaluationSessionResponse>>;
 
 public record EvaluationSessionResponse(
     Guid Id,
