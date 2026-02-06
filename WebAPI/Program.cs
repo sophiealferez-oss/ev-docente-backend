@@ -112,8 +112,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // Health checks
-builder.Services.AddHealthChecks()
-    .AddDbContextCheck<EvaluacionDocenteDbContext>("database");
+builder.Services.AddHealthChecks();
 
 // Rate Limiting configuration
 builder.Services.AddRateLimiter(options =>
