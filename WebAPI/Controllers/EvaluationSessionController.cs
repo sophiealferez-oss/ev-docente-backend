@@ -56,7 +56,9 @@ public class EvaluationSessionController : BaseController
     {
         var command = new UpdateEvaluationSessionCommand(
             id,
-            request.Status);
+            request.Status,
+            request.ScheduledDateTime,
+            request.ScheduleExpiresAt);
 
         var result = await _sender.Send(command, cancellationToken);
 
@@ -79,4 +81,6 @@ public class EvaluationSessionController : BaseController
 }
 
 public record UpdateEvaluationSessionRequest(
-    string Status);
+    string Status,
+    DateTime? ScheduledDateTime = null,
+    DateTime? ScheduleExpiresAt = null);

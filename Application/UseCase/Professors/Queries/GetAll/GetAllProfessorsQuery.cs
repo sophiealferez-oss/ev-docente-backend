@@ -11,5 +11,6 @@ public record ProfessorResponse(
     Guid? ShiftId,
     string? FullName,
     string? Document,
+    string? Email,
     bool IsDeleted
 );

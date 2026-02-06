@@ -70,6 +70,26 @@ public class WhatsAppConversationConfiguration : IEntityTypeConfiguration<WhatsA
         builder.Property(c => c.UpdatedAt)
             .HasColumnName("updated_at");
 
+        // Campos de auto-registro
+        builder.Property(c => c.RegistrationFullName)
+            .HasMaxLength(100)
+            .HasColumnName("registration_full_name");
+
+        builder.Property(c => c.RegistrationDocument)
+            .HasMaxLength(20)
+            .HasColumnName("registration_document");
+
+        builder.Property(c => c.RegistrationModuleSubjectId)
+            .HasColumnName("registration_module_subject_id");
+
+        builder.Property(c => c.RegistrationSubjectName)
+            .HasMaxLength(200)
+            .HasColumnName("registration_subject_name");
+
+        builder.Property(c => c.RegistrationProgramName)
+            .HasMaxLength(200)
+            .HasColumnName("registration_program_name");
+
         // Relaciones
         builder.HasOne(c => c.Student)
             .WithMany()

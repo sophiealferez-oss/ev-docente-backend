@@ -1,7 +1,6 @@
 using Application.Common.Services;
 using Infrastructure.Services;
 using Infrastructure.Services.WhatsApp;
-using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using Polly;
@@ -38,6 +37,10 @@ public static class DependencyInjection
 
         services.AddScoped<IOpenAIService, OpenAIService>();
 
+        // Servicio de email
+        services.Configure<EmailOptions>(configuration.GetSection("Email"));
+        services.AddScoped<IEmailService, EmailService>();
+
         // Servicios de programación y automatización
         services.AddScoped<IScheduleCalculationService, ScheduleCalculationService>();
         services.AddScoped<IAcademicProgressionService, AcademicProgressionService>();
@@ -63,8 +66,9 @@ public static class DependencyInjection
                 sleepDurationProvider: retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)), // Exponential backoff: 2s, 4s, 8s
                 onRetry: (outcome, timespan, retryCount, context) =>
                 {
-                    // Log retry attempts
-                    Console.WriteLine($"Retry {retryCount} after {timespan.TotalSeconds}s");
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.OpenAI");
+                    logger.LogWarning("[OpenAI] Retry {RetryCount} after {Delay}s - Status: {Status}",
+                        retryCount, timespan.TotalSeconds, outcome.Result?.StatusCode);
                 });
     }
 
@@ -82,13 +86,14 @@ public static class DependencyInjection
                 durationOfBreak: TimeSpan.FromMinutes(1), // Abrir el circuito por 1 minuto
                 onBreak: (outcome, timespan) =>
                 {
-                    // Log cuando el circuito se abre
-                    Console.WriteLine($"Circuit breaker opened due to: {outcome.Exception?.Message}");
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.OpenAI");
+                    logger.LogWarning("[OpenAI] Circuit breaker OPEN - {Reason}",
+                        outcome.Exception?.Message ?? outcome.Result?.StatusCode.ToString());
                 },
                 onReset: () =>
                 {
-                    // Log cuando el circuito se cierra
-                    Console.WriteLine("Circuit breaker reset - back to normal operation");
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.OpenAI");
+                    logger.LogInformation("[OpenAI] Circuit breaker RESET - back to normal operation");
                 });
     }
 
@@ -182,7 +187,9 @@ public static class DependencyInjection
                 sleepDurationProvider: retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)), // 2s, 4s, 8s
                 onRetry: (outcome, timespan, retryCount, context) =>
                 {
-                    Console.WriteLine($"[WhatsApp] Retry {retryCount} after {timespan.TotalSeconds}s - Status: {outcome.Result?.StatusCode}");
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.WhatsApp");
+                    logger.LogWarning("[WhatsApp] Retry {RetryCount} after {Delay}s - Status: {Status}",
+                        retryCount, timespan.TotalSeconds, outcome.Result?.StatusCode);
                 });
     }
 
@@ -203,15 +210,19 @@ public static class DependencyInjection
                 durationOfBreak: TimeSpan.FromSeconds(60), // Abrir por 60 segundos
                 onBreak: (outcome, timespan) =>
                 {
-                    Console.WriteLine($"[WhatsApp] Circuit breaker OPEN - {outcome.Exception?.Message ?? outcome.Result?.StatusCode.ToString()}");
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.WhatsApp");
+                    logger.LogWarning("[WhatsApp] Circuit breaker OPEN - {Reason}",
+                        outcome.Exception?.Message ?? outcome.Result?.StatusCode.ToString());
                 },
                 onReset: () =>
                 {
-                    Console.WriteLine("[WhatsApp] Circuit breaker RESET - back to normal");
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.WhatsApp");
+                    logger.LogInformation("[WhatsApp] Circuit breaker RESET - back to normal");
                 },
                 onHalfOpen: () =>
                 {
-                    Console.WriteLine("[WhatsApp] Circuit breaker HALF-OPEN - testing...");
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.WhatsApp");
+                    logger.LogInformation("[WhatsApp] Circuit breaker HALF-OPEN - testing...");
                 });
     }
 

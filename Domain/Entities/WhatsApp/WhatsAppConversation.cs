@@ -82,6 +82,33 @@ public sealed class WhatsAppConversation : AggregateRoot<WhatsAppConversationId>
     /// </summary>
     public DateTime? UpdatedAt { get; private set; }
 
+    // === Campos temporales de auto-registro ===
+
+    /// <summary>
+    /// Nombre completo proporcionado durante el auto-registro
+    /// </summary>
+    public string? RegistrationFullName { get; private set; }
+
+    /// <summary>
+    /// Documento proporcionado durante el auto-registro
+    /// </summary>
+    public string? RegistrationDocument { get; private set; }
+
+    /// <summary>
+    /// ID del ModuleSubject seleccionado por match semántico durante el auto-registro
+    /// </summary>
+    public Guid? RegistrationModuleSubjectId { get; private set; }
+
+    /// <summary>
+    /// Nombre de la materia seleccionada (para mostrar en confirmación)
+    /// </summary>
+    public string? RegistrationSubjectName { get; private set; }
+
+    /// <summary>
+    /// Nombre del programa de la materia seleccionada
+    /// </summary>
+    public string? RegistrationProgramName { get; private set; }
+
     // Navegación
     public Student? Student { get; private set; }
     public EvaluationSession? CurrentEvaluationSession { get; private set; }
@@ -246,6 +273,83 @@ public sealed class WhatsAppConversation : AggregateRoot<WhatsAppConversationId>
     public bool CanSendFreeFormMessage()
     {
         return IsMetaWindowActive();
+    }
+
+    // === Métodos de auto-registro ===
+
+    /// <summary>
+    /// Inicia el flujo de auto-registro
+    /// </summary>
+    public void StartRegistration()
+    {
+        State = ConversationState.AwaitingRegistrationName;
+        RegistrationFullName = null;
+        RegistrationDocument = null;
+        RegistrationModuleSubjectId = null;
+        RegistrationSubjectName = null;
+        RegistrationProgramName = null;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Establece el nombre del estudiante y avanza al siguiente paso
+    /// </summary>
+    public void SetRegistrationName(string fullName)
+    {
+        RegistrationFullName = fullName;
+        State = ConversationState.AwaitingRegistrationDocument;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Establece el documento del estudiante y avanza al siguiente paso
+    /// </summary>
+    public void SetRegistrationDocument(string document)
+    {
+        RegistrationDocument = document;
+        State = ConversationState.AwaitingRegistrationSubject;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Establece la materia seleccionada por match semántico y pide confirmación
+    /// </summary>
+    public void SetRegistrationSubjectMatch(Guid moduleSubjectId, string subjectName, string programName)
+    {
+        RegistrationModuleSubjectId = moduleSubjectId;
+        RegistrationSubjectName = subjectName;
+        RegistrationProgramName = programName;
+        State = ConversationState.AwaitingRegistrationConfirmation;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Completa el registro y resetea los campos temporales
+    /// </summary>
+    public void CompleteRegistration(StudentId studentId)
+    {
+        StudentId = studentId;
+        State = ConversationState.Idle;
+        RegistrationFullName = null;
+        RegistrationDocument = null;
+        RegistrationModuleSubjectId = null;
+        RegistrationSubjectName = null;
+        RegistrationProgramName = null;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Cancela el registro y vuelve a estado idle
+    /// </summary>
+    public void CancelRegistration()
+    {
+        State = ConversationState.Idle;
+        RegistrationFullName = null;
+        RegistrationDocument = null;
+        RegistrationModuleSubjectId = null;
+        RegistrationSubjectName = null;
+        RegistrationProgramName = null;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     /// <summary>

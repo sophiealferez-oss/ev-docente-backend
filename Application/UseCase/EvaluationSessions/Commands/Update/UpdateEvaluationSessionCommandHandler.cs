@@ -25,6 +25,11 @@ public class UpdateEvaluationSessionCommandHandler : IRequestHandler<UpdateEvalu
 
         evaluationSession.UpdateStatus(request.Status);
 
+        if (request.ScheduledDateTime.HasValue)
+        {
+            evaluationSession.ScheduleEvaluation(request.ScheduledDateTime.Value, request.ScheduleExpiresAt);
+        }
+
         _evaluationSessionRepository.Update(evaluationSession);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

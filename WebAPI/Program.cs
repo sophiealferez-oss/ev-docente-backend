@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
 using WebAPI.Filters;
 using WebAPI.Json;
+using System.Security.Cryptography;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +60,16 @@ if (!string.IsNullOrEmpty(whatsappWebhookVerifyToken))
 var hangfireDashboardEnabled = Environment.GetEnvironmentVariable("HANGFIRE_DASHBOARD_ENABLED");
 if (!string.IsNullOrEmpty(hangfireDashboardEnabled))
     builder.Configuration["Hangfire:DashboardEnabled"] = hangfireDashboardEnabled;
+
+// Security Configuration - API Key
+var apiKey = Environment.GetEnvironmentVariable("API_KEY");
+if (!string.IsNullOrEmpty(apiKey))
+    builder.Configuration["Security:ApiKey"] = apiKey;
+
+// WhatsApp Webhook Signature Secret (App Secret from Meta)
+var whatsappAppSecret = Environment.GetEnvironmentVariable("WHATSAPP_APP_SECRET");
+if (!string.IsNullOrEmpty(whatsappAppSecret))
+    builder.Configuration["WhatsApp:AppSecret"] = whatsappAppSecret;
 
 // CORS Configuration - comma-separated list
 var corsAllowedOrigins = Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS");
@@ -169,7 +181,7 @@ builder.Services.AddCors(options =>
         policy =>
         {
             policy.WithOrigins(allowedOrigins)
-                  .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "Accept")
+                  .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "Accept", "X-Api-Key")
                   .WithMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS");
         });
 });
@@ -252,6 +264,12 @@ if (useHttpsRedirection)
 }
 
 app.UseCors("AllowedOrigins");
+
+// WhatsApp webhook signature validation (must be before API key middleware)
+app.UseMiddleware<WhatsAppSignatureValidationMiddleware>();
+
+// API Key authentication middleware
+app.UseMiddleware<ApiKeyAuthMiddleware>();
 
 // Rate limiting middleware
 app.UseRateLimiter();

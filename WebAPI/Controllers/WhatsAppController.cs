@@ -1,9 +1,12 @@
 using Application.Common.Services;
+using Application.UseCase.Students.Commands.Create;
+using Application.UseCase.StudentEnrollments.Commands.Create;
 using Domain.Abstractions;
 using Domain.Entities.Students;
 using Domain.Entities.WhatsApp;
 using Infrastructure.Services.WhatsApp;
 using Infrastructure.Services.WhatsApp.DTOs;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace WebAPI.Controllers;
@@ -524,16 +527,35 @@ public class WhatsAppController : BaseController
     {
         string responseMessage;
 
-        if (student == null)
+        // Verificar si estamos en un estado de registro (no requiere Student)
+        var isRegistrationState = conversation.State is
+            ConversationState.AwaitingRegistrationName or
+            ConversationState.AwaitingRegistrationDocument or
+            ConversationState.AwaitingRegistrationSubject or
+            ConversationState.AwaitingRegistrationConfirmation;
+
+        if (student == null && !isRegistrationState)
         {
-            responseMessage = "No encontramos tu número registrado en el sistema. Por favor, contacta a tu institución para verificar tu registro.";
+            // Estudiante no registrado → iniciar auto-registro
+            conversation.StartRegistration();
+            await unitOfWork.SaveChangesAsync();
+
+            responseMessage = "👋 ¡Hola! No encontramos tu número en nuestro sistema.\n\n" +
+                "Vamos a registrarte rápidamente para que puedas evaluar a tus docentes.\n\n" +
+                "📝 *Paso 1 de 4:* ¿Cuál es tu nombre completo?";
+        }
+        else if (student == null && isRegistrationState)
+        {
+            // Continuar flujo de auto-registro
+            responseMessage = await HandleRegistrationFlowAsync(
+                conversation, content, unitOfWork, logger);
         }
         else
         {
-            // Usar el handler para procesar el mensaje y obtener la respuesta
+            // Estudiante registrado → flujo normal de evaluación
             var result = await messageHandler.HandleIncomingMessageAsync(
                 conversation,
-                student,
+                student!,
                 content,
                 messageType);
 
@@ -568,7 +590,7 @@ public class WhatsAppController : BaseController
                 MessageType.Text,
                 responseMessage,
                 null, // templateName
-                student?.Id,
+                student?.Id ?? conversation.StudentId,
                 conversation.CurrentEvaluationSessionId);
 
             // Marcar como enviado con el ID de Meta
@@ -576,6 +598,347 @@ public class WhatsAppController : BaseController
 
             messageRepository.Add(outboundMessage);
             await unitOfWork.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>
+    /// Maneja el flujo de auto-registro paso a paso
+    /// </summary>
+    private async Task<string> HandleRegistrationFlowAsync(
+        WhatsAppConversation conversation,
+        string content,
+        IUnitOfWork unitOfWork,
+        ILogger logger)
+    {
+        var trimmed = content.Trim();
+
+        // Comando CANCELAR durante registro
+        if (trimmed.Equals("CANCELAR", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("cancelar", StringComparison.OrdinalIgnoreCase))
+        {
+            conversation.CancelRegistration();
+            await unitOfWork.SaveChangesAsync();
+            return "Registro cancelado. Cuando quieras registrarte, envía cualquier mensaje.";
+        }
+
+        return conversation.State switch
+        {
+            ConversationState.AwaitingRegistrationName =>
+                await HandleRegistrationNameAsync(conversation, trimmed, unitOfWork, logger),
+            ConversationState.AwaitingRegistrationDocument =>
+                await HandleRegistrationDocumentAsync(conversation, trimmed, unitOfWork, logger),
+            ConversationState.AwaitingRegistrationSubject =>
+                await HandleRegistrationSubjectAsync(conversation, trimmed, unitOfWork, logger),
+            ConversationState.AwaitingRegistrationConfirmation =>
+                await HandleRegistrationConfirmationAsync(conversation, trimmed, unitOfWork, logger),
+            _ => "Ocurrió un error en el registro. Envía cualquier mensaje para reiniciar."
+        };
+    }
+
+    private async Task<string> HandleRegistrationNameAsync(
+        WhatsAppConversation conversation,
+        string content,
+        IUnitOfWork unitOfWork,
+        ILogger logger)
+    {
+        if (content.Length < 3)
+        {
+            return "El nombre es muy corto. Por favor, escribe tu nombre completo (nombre y apellido).";
+        }
+
+        if (content.Length > 100)
+        {
+            return "El nombre es muy largo. Por favor, escribe tu nombre completo (máximo 100 caracteres).";
+        }
+
+        conversation.SetRegistrationName(content);
+        await unitOfWork.SaveChangesAsync();
+
+        logger.LogInformation("Registro - Nombre recibido: {Name} para {Phone}",
+            content, conversation.PhoneNumber);
+
+        return $"✅ Nombre: *{content}*\n\n" +
+            "📝 *Paso 2 de 4:* ¿Cuál es tu número de documento de identidad?";
+    }
+
+    private async Task<string> HandleRegistrationDocumentAsync(
+        WhatsAppConversation conversation,
+        string content,
+        IUnitOfWork unitOfWork,
+        ILogger logger)
+    {
+        // Limpiar el documento (solo números y letras)
+        var cleanDoc = new string(content.Where(c => char.IsLetterOrDigit(c)).ToArray());
+
+        if (cleanDoc.Length < 5)
+        {
+            return "El documento es muy corto. Por favor, escribe tu número de documento correctamente.";
+        }
+
+        if (cleanDoc.Length > 20)
+        {
+            return "El documento es muy largo. Por favor, verifica tu número de documento.";
+        }
+
+        conversation.SetRegistrationDocument(cleanDoc);
+        await unitOfWork.SaveChangesAsync();
+
+        logger.LogInformation("Registro - Documento recibido: {Doc} para {Phone}",
+            cleanDoc, conversation.PhoneNumber);
+
+        return $"✅ Documento: *{cleanDoc}*\n\n" +
+            "📝 *Paso 3 de 4:* ¿Cuál es el nombre de la materia que deseas evaluar?\n\n" +
+            "_Escribe el nombre tal como lo conoces, por ejemplo: \"Cálculo\" o \"Programación\"._";
+    }
+
+    private async Task<string> HandleRegistrationSubjectAsync(
+        WhatsAppConversation conversation,
+        string content,
+        IUnitOfWork unitOfWork,
+        ILogger logger)
+    {
+        if (content.Length < 2)
+        {
+            return "Por favor, escribe el nombre de la materia que deseas evaluar.";
+        }
+
+        try
+        {
+            // Obtener todas las ModuleSubjects activas con sus datos relacionados
+            using var scope = _serviceScopeFactory.CreateScope();
+            var moduleSubjectRepo = scope.ServiceProvider.GetRequiredService<IModuleSubjectRepository>();
+            var openAiService = scope.ServiceProvider.GetRequiredService<IOpenAIService>();
+
+            // Cargar todas las ModuleSubjects con Subject, Module, Period, Program
+            var allModuleSubjects = await moduleSubjectRepo.GetAll()
+                .Where(ms => !ms.IsDeleted)
+                .Include(ms => ms.Subject)
+                .Include(ms => ms.Module)
+                    .ThenInclude(m => m.Period)
+                        .ThenInclude(p => p.Program)
+                .ToListAsync();
+
+            if (!allModuleSubjects.Any())
+            {
+                conversation.CancelRegistration();
+                await unitOfWork.SaveChangesAsync();
+                return "No hay materias disponibles en el sistema en este momento. Por favor, contacta a tu institución.";
+            }
+
+            // Crear lista de nombres únicos de materias con programa para el match
+            var subjectOptions = allModuleSubjects
+                .Where(ms => ms.Subject != null && ms.Module?.Period?.Program != null)
+                .Select(ms => $"{ms.Subject.Name} - {ms.Module.Period.Program.Name}")
+                .Distinct()
+                .ToList();
+
+            if (!subjectOptions.Any())
+            {
+                conversation.CancelRegistration();
+                await unitOfWork.SaveChangesAsync();
+                return "No hay materias configuradas en el sistema. Por favor, contacta a tu institución.";
+            }
+
+            // Usar IA para match semántico
+            var matchResult = await openAiService.MatchSubjectByName(content, subjectOptions);
+
+            if (matchResult.IsError)
+            {
+                logger.LogError("Error en match semántico: {Errors}",
+                    string.Join(", ", matchResult.Errors.Select(e => e.Description)));
+                return "Ocurrió un error buscando la materia. Por favor, intenta de nuevo escribiendo el nombre de la materia.";
+            }
+
+            var matchedOption = matchResult.Value;
+
+            if (matchedOption == null)
+            {
+                // No se encontró match
+                var availableNames = allModuleSubjects
+                    .Where(ms => ms.Subject != null)
+                    .Select(ms => ms.Subject.Name)
+                    .Distinct()
+                    .Take(10)
+                    .ToList();
+
+                return "No encontramos una materia que coincida con lo que escribiste.\n\n" +
+                    "*Materias disponibles:*\n" +
+                    string.Join("\n", availableNames.Select(n => $"• {n}")) +
+                    "\n\n_Intenta escribir el nombre exacto de tu materia._";
+            }
+
+            // Encontrar el ModuleSubject correspondiente al match
+            var matched = allModuleSubjects.FirstOrDefault(ms =>
+                ms.Subject != null && ms.Module?.Period?.Program != null &&
+                $"{ms.Subject.Name} - {ms.Module.Period.Program.Name}" == matchedOption);
+
+            if (matched == null)
+            {
+                return "Ocurrió un error identificando la materia. Por favor, intenta de nuevo.";
+            }
+
+            var subjectName = matched.Subject.Name;
+            var programName = matched.Module.Period.Program.Name;
+
+            conversation.SetRegistrationSubjectMatch(matched.Id.Value, subjectName, programName);
+            await unitOfWork.SaveChangesAsync();
+
+            logger.LogInformation(
+                "Registro - Match semántico: '{Input}' → '{Subject}' ({Program}) para {Phone}",
+                content, subjectName, programName, conversation.PhoneNumber);
+
+            return $"✅ Materia encontrada:\n\n" +
+                $"📚 *{subjectName}*\n" +
+                $"🏫 Programa: *{programName}*\n\n" +
+                "📝 *Paso 4 de 4:* ¿Es correcta esta información?\n\n" +
+                $"• Nombre: *{conversation.RegistrationFullName}*\n" +
+                $"• Documento: *{conversation.RegistrationDocument}*\n" +
+                $"• Materia: *{subjectName}*\n" +
+                $"• Programa: *{programName}*\n\n" +
+                "Responde *SI* para confirmar o *NO* para cancelar.";
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error en HandleRegistrationSubjectAsync para {Phone}", conversation.PhoneNumber);
+            return "Ocurrió un error buscando la materia. Por favor, intenta de nuevo.";
+        }
+    }
+
+    private async Task<string> HandleRegistrationConfirmationAsync(
+        WhatsAppConversation conversation,
+        string content,
+        IUnitOfWork unitOfWork,
+        ILogger logger)
+    {
+        var normalized = content.ToUpperInvariant().Trim();
+
+        if (normalized is "NO" or "N" or "CANCELAR")
+        {
+            conversation.CancelRegistration();
+            await unitOfWork.SaveChangesAsync();
+            return "Registro cancelado. Cuando quieras registrarte, envía cualquier mensaje.";
+        }
+
+        if (normalized is not ("SI" or "SÍ" or "S" or "YES" or "CONFIRMAR" or "OK"))
+        {
+            return "Por favor responde *SI* para confirmar o *NO* para cancelar el registro.";
+        }
+
+        try
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var mediator = scope.ServiceProvider.GetRequiredService<ISender>();
+            var studentRepo = scope.ServiceProvider.GetRequiredService<IStudentRepository>();
+            var scopedUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            var moduleSubjectRepo = scope.ServiceProvider.GetRequiredService<IModuleSubjectRepository>();
+
+            // Verificar que no existe ya un estudiante con ese documento
+            var existingStudent = await studentRepo.GetByDocumentAsync(conversation.RegistrationDocument!);
+            if (existingStudent != null)
+            {
+                // El estudiante ya existe con ese documento, asociarlo
+                conversation.CompleteRegistration(existingStudent.Id);
+                await unitOfWork.SaveChangesAsync();
+
+                logger.LogInformation(
+                    "Registro - Estudiante existente asociado: {StudentId} para {Phone}",
+                    existingStudent.Id.Value, conversation.PhoneNumber);
+
+                return $"✅ ¡Encontramos tu cuenta existente, {existingStudent.FullName ?? conversation.RegistrationFullName}!\n\n" +
+                    "Tu número de teléfono ha sido vinculado. Ahora puedes evaluar a tus docentes.\n\n" +
+                    "Escribe *INICIAR* o cualquier mensaje para comenzar.";
+            }
+
+            // Crear nuevo estudiante via MediatR
+            var createStudentResult = await mediator.Send(new CreateStudentCommand(
+                conversation.RegistrationDocument!,
+                conversation.PhoneNumber,
+                conversation.RegistrationFullName));
+
+            if (createStudentResult.IsError)
+            {
+                logger.LogError("Error creando estudiante: {Errors}",
+                    string.Join(", ", createStudentResult.Errors.Select(e => e.Description)));
+                return "Ocurrió un error al crear tu registro. Por favor, intenta de nuevo respondiendo *SI*.";
+            }
+
+            var newStudentId = new StudentId(createStudentResult.Value);
+
+            // Crear la inscripción (StudentEnrollment) si tenemos ModuleSubject
+            if (conversation.RegistrationModuleSubjectId.HasValue)
+            {
+                var moduleSubject = await moduleSubjectRepo.GetByIdAsync(
+                    new Domain.Entities.ModuleSubjects.ModuleSubjectId(conversation.RegistrationModuleSubjectId.Value));
+
+                if (moduleSubject != null)
+                {
+                    // Necesitamos ProgramId, PeriodId, ModuleId del ModuleSubject
+                    // Cargar con relaciones
+                    var msWithRelations = await moduleSubjectRepo.GetAll()
+                        .Where(ms => ms.Id == moduleSubject.Id)
+                        .Include(ms => ms.Module)
+                            .ThenInclude(m => m.Period)
+                        .FirstOrDefaultAsync();
+
+                    if (msWithRelations?.Module?.Period != null)
+                    {
+                        // Buscar o crear un StudentShift para el estudiante
+                        var studentShiftRepo = scope.ServiceProvider.GetRequiredService<IStudentShiftRepository>();
+                        var shifts = await studentShiftRepo.GetByStudentId(newStudentId);
+                        var studentShift = shifts.FirstOrDefault();
+
+                        if (studentShift != null)
+                        {
+                            var createEnrollmentResult = await mediator.Send(
+                                new CreateStudentEnrollmentCommand(
+                                    newStudentId.Value,
+                                    msWithRelations.Module.Period.ProgramId.Value,
+                                    msWithRelations.Module.PeriodId.Value,
+                                    msWithRelations.ModuleId.Value,
+                                    studentShift.Id.Value,
+                                    msWithRelations.Id.Value));
+
+                            if (createEnrollmentResult.IsError)
+                            {
+                                logger.LogWarning(
+                                    "No se pudo crear inscripción automática para {StudentId}: {Errors}",
+                                    newStudentId.Value,
+                                    string.Join(", ", createEnrollmentResult.Errors.Select(e => e.Description)));
+                            }
+                            else
+                            {
+                                logger.LogInformation(
+                                    "Inscripción automática creada para estudiante {StudentId} en ModuleSubject {ModuleSubjectId}",
+                                    newStudentId.Value, conversation.RegistrationModuleSubjectId.Value);
+                            }
+                        }
+                        else
+                        {
+                            logger.LogWarning(
+                                "No se encontró turno (StudentShift) para el nuevo estudiante {StudentId}. La inscripción se creará manualmente.",
+                                newStudentId.Value);
+                        }
+                    }
+                }
+            }
+
+            // Completar el registro
+            conversation.CompleteRegistration(newStudentId);
+            await unitOfWork.SaveChangesAsync();
+
+            logger.LogInformation(
+                "Registro completado: Estudiante {StudentId} ({Name}) registrado con teléfono {Phone}",
+                newStudentId.Value, conversation.RegistrationFullName, conversation.PhoneNumber);
+
+            return $"🎉 *¡Registro exitoso!*\n\n" +
+                $"Bienvenido/a *{conversation.RegistrationFullName}*.\n" +
+                "Tu cuenta ha sido creada en el sistema de evaluación docente de la *Universitaria de Colombia*.\n\n" +
+                "Escribe *INICIAR* o cualquier mensaje para comenzar tu evaluación.";
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error completando registro para {Phone}", conversation.PhoneNumber);
+            return "Ocurrió un error al completar tu registro. Por favor, intenta de nuevo respondiendo *SI*.";
         }
     }
 
@@ -629,15 +992,37 @@ public class WhatsAppController : BaseController
 
     private static string ExtractMessageContent(WebhookMessage message)
     {
-        return message.Type.ToLowerInvariant() switch
+        var raw = message.Type.ToLowerInvariant() switch
         {
             "text" => message.Text?.Body ?? string.Empty,
-            "interactive" => message.Interactive?.ButtonReply?.Title 
-                          ?? message.Interactive?.ListReply?.Title 
+            "interactive" => message.Interactive?.ButtonReply?.Title
+                          ?? message.Interactive?.ListReply?.Title
                           ?? string.Empty,
             "button" => message.Button?.Text ?? string.Empty,
             _ => string.Empty
         };
+
+        return SanitizeInput(raw);
+    }
+
+    /// <summary>
+    /// Sanitiza input de usuario: remueve caracteres de control, limita longitud.
+    /// </summary>
+    private static string SanitizeInput(string input, int maxLength = 2000)
+    {
+        if (string.IsNullOrEmpty(input))
+            return string.Empty;
+
+        // Remover caracteres de control excepto newline y tab
+        var sanitized = new string(input
+            .Where(c => !char.IsControl(c) || c == '\n' || c == '\t')
+            .ToArray());
+
+        // Limitar longitud
+        if (sanitized.Length > maxLength)
+            sanitized = sanitized[..maxLength];
+
+        return sanitized.Trim();
     }
 
     private static MessageType ParseMessageType(string type)

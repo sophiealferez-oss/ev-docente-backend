@@ -18,6 +18,7 @@ public class StudentEnrollmentRepository : Repository<StudentEnrollment, Student
     public async Task<StudentEnrollment?> GetById(StudentEnrollmentId id)
     {
         var spec = new BaseSpecification<StudentEnrollment>(se => se.Id == id);
+        spec.AddInclude(se => se.StudentShift);
         return await FirstOrDefaultAsync(spec);
     }
 

@@ -43,5 +43,25 @@ public enum ConversationState
     /// <summary>
     /// Conversación expirada (fuera de ventana de evaluación)
     /// </summary>
-    Expired
+    Expired,
+
+    /// <summary>
+    /// Auto-registro: esperando nombre completo del estudiante
+    /// </summary>
+    AwaitingRegistrationName,
+
+    /// <summary>
+    /// Auto-registro: esperando número de documento del estudiante
+    /// </summary>
+    AwaitingRegistrationDocument,
+
+    /// <summary>
+    /// Auto-registro: esperando nombre de la materia (match semántico con IA)
+    /// </summary>
+    AwaitingRegistrationSubject,
+
+    /// <summary>
+    /// Auto-registro: esperando confirmación del match de materia
+    /// </summary>
+    AwaitingRegistrationConfirmation
 }

@@ -56,6 +56,7 @@ public class GetAllProfessorsQueryHandler : IRequestHandler<GetAllProfessorsQuer
             null, // Ya no se almacena ShiftId directamente en Professor
             p.FullName,
             p.Document,
+            p.Email,
             p.IsDeleted
         )).ToList();
 

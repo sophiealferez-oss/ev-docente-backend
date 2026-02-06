@@ -9,6 +9,7 @@ public sealed class Professor : AggregateRoot<ProfessorId>
 {
     public string? FullName { get; private set; }
     public string Document { get; private set; } = null!;
+    public string? Email { get; private set; }
     public bool IsDeleted { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
@@ -19,7 +20,7 @@ public sealed class Professor : AggregateRoot<ProfessorId>
 
     private Professor() { }
 
-    public Professor(ProfessorId id, string? fullName, string document)
+    public Professor(ProfessorId id, string? fullName, string document, string? email = null)
         : base(id)
     {
         if (string.IsNullOrWhiteSpace(document))
@@ -29,11 +30,12 @@ public sealed class Professor : AggregateRoot<ProfessorId>
 
         FullName = fullName;
         Document = document.Trim();
+        Email = email?.Trim();
         IsDeleted = false;
         CreatedAt = DateTime.UtcNow;
     }
 
-    public void Update(string? fullName, string document)
+    public void Update(string? fullName, string document, string? email = null)
     {
         if (string.IsNullOrWhiteSpace(document))
         {
@@ -42,6 +44,7 @@ public sealed class Professor : AggregateRoot<ProfessorId>
 
         FullName = fullName;
         Document = document.Trim();
+        Email = email?.Trim();
         UpdatedAt = DateTime.UtcNow;
     }
 

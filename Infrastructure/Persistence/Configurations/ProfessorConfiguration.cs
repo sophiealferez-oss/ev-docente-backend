@@ -21,6 +21,9 @@ public class ProfessorConfiguration : IEntityTypeConfiguration<Professor>
             .IsRequired()
             .HasMaxLength(20)
             .HasColumnName("document");
+        builder.Property(p => p.Email)
+            .HasMaxLength(150)
+            .HasColumnName("email");
         builder.Property(p => p.IsDeleted).HasDefaultValue(false).HasColumnName("is_deleted");
         builder.Property(p => p.CreatedAt).HasColumnName("created_at");
         builder.Property(p => p.UpdatedAt).HasColumnName("updated_at");

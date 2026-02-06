@@ -15,8 +15,12 @@ public class HangfireBasicAuthFilter : IDashboardAuthorizationFilter
 
     public HangfireBasicAuthFilter()
     {
-        _username = Environment.GetEnvironmentVariable("HANGFIRE_DASHBOARD_USER") ?? "admin";
-        _password = Environment.GetEnvironmentVariable("HANGFIRE_DASHBOARD_PASSWORD") ?? "admin123";
+        _username = Environment.GetEnvironmentVariable("HANGFIRE_DASHBOARD_USER")
+            ?? throw new InvalidOperationException(
+                "HANGFIRE_DASHBOARD_USER environment variable must be set for production Hangfire dashboard.");
+        _password = Environment.GetEnvironmentVariable("HANGFIRE_DASHBOARD_PASSWORD")
+            ?? throw new InvalidOperationException(
+                "HANGFIRE_DASHBOARD_PASSWORD environment variable must be set for production Hangfire dashboard.");
     }
 
     public bool Authorize(DashboardContext context)

@@ -761,6 +761,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("document");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("email");
+
                     b.Property<string>("FullName")
                         .HasColumnType("text")
                         .HasColumnName("full_name");
@@ -1279,6 +1284,30 @@ namespace Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0)
                         .HasColumnName("question_index");
+
+                    b.Property<string>("RegistrationDocument")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("registration_document");
+
+                    b.Property<string>("RegistrationFullName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("registration_full_name");
+
+                    b.Property<Guid?>("RegistrationModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registration_module_subject_id");
+
+                    b.Property<string>("RegistrationProgramName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("registration_program_name");
+
+                    b.Property<string>("RegistrationSubjectName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("registration_subject_name");
 
                     b.Property<int>("State")
                         .HasColumnType("integer")

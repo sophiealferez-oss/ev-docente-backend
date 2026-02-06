@@ -79,6 +79,26 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
             .IsUnique(false)
             .HasDatabaseName("IX_StudentEnroll_Student_Program_Period");
 
+        // Global query filters for soft delete - ensures deleted records are never returned
+        modelBuilder.Entity<ProgramType>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<Program>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<Period>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<Domain.Entities.Modules.Module>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<Subject>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<Shift>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<Professor>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<Student>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<ProfessorSubject>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<Cut>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<BaseQuestion>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<StudentEnrollment>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<EvaluationSession>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<BaseQuestionAnswer>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<CustomQuestion>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<CustomQuestionAnswer>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<ModuleSubject>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<ShiftSchedule>().HasQueryFilter(e => !e.IsDeleted);
+
         ConfigureStronglyTypedIdConverters(modelBuilder);
 
         base.OnModelCreating(modelBuilder);

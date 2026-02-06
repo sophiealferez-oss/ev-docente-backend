@@ -11,6 +11,8 @@ public record CutSummaryResponse(
     Guid ProgramId,
     Guid PeriodId,
     string Summary,
+    decimal AverageScore,
+    int TotalEvaluations,
     int TotalTokens,
     DateTime CreatedAt,
     CutResponse? Cut,

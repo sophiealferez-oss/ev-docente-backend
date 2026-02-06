@@ -161,7 +161,7 @@ public class OpenAIService : IOpenAIService
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                _logger.LogError("OpenAI API error: {StatusCode} - {ErrorMessage}", response.StatusCode, errorContent);
+                _logger.LogError("OpenAI API error: {StatusCode} - {ErrorContent}", response.StatusCode, errorContent);
 
                 // En caso de error, devolver un mensaje genérico para preguntas de seguimiento
                 if (taskType == "ScoreAnalysis" || taskType == "QuestionGeneration")
@@ -169,7 +169,8 @@ public class OpenAIService : IOpenAIService
                     return "OK"; // Indicar que no se debe generar pregunta adicional
                 }
 
-                return $"Error: {errorContent}";
+                // Never expose raw error details to the client
+                return "Error: El servicio de IA no está disponible temporalmente. Intente de nuevo más tarde.";
             }
 
             var result = await response.Content.ReadFromJsonAsync<CustomOpenAIResponse>();
@@ -308,7 +309,7 @@ public class OpenAIService : IOpenAIService
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                _logger.LogError("OpenAI API error: {StatusCode} - {ErrorMessage}", response.StatusCode, errorContent);
+                _logger.LogError("OpenAI API error: {StatusCode} - {ErrorContent}", response.StatusCode, errorContent);
 
                 // En caso de error, devolver un mensaje genérico para preguntas de seguimiento
                 if (taskType == "ScoreAnalysis" || taskType == "QuestionGeneration")
@@ -316,7 +317,8 @@ public class OpenAIService : IOpenAIService
                     return ("OK", 0); // Indicar que no se debe generar pregunta adicional
                 }
 
-                return ($"Error: {errorContent}", 0);
+                // Never expose raw error details to the client
+                return ("Error: El servicio de IA no está disponible temporalmente. Intente de nuevo más tarde.", 0);
             }
 
             var result = await response.Content.ReadFromJsonAsync<CustomOpenAIResponse>();
@@ -667,6 +669,363 @@ public class OpenAIService : IOpenAIService
     public Task<ErrorOr<EvaluationResult>> AnalyzeJustificationAsync(string justification, CancellationToken cancellationToken)
     {
         return Task.FromResult<ErrorOr<EvaluationResult>>(Error.Failure("NotImplemented", "This method is obsolete."));
+    }
+
+    /// <summary>
+    /// Usa IA para hacer match semántico entre lo que escribe el estudiante y las materias disponibles.
+    /// Retorna el nombre exacto de la materia que mejor coincide, o null si no hay match.
+    /// </summary>
+    public async Task<ErrorOr<string?>> MatchSubjectByName(string userInput, List<string> availableSubjects)
+    {
+        if (string.IsNullOrWhiteSpace(userInput) || availableSubjects.Count == 0)
+            return (string?)null;
+
+        var subjectList = string.Join("\n", availableSubjects.Select((s, i) => $"{i + 1}. {s}"));
+
+        var systemPrompt = "Eres un asistente que hace matching semántico de nombres de materias universitarias. " +
+            "El estudiante escribe el nombre de su materia de forma informal y debes encontrar la materia que mejor coincide de la lista. " +
+            "RESPONDE ÚNICAMENTE con el nombre exacto de la materia de la lista que mejor coincida. " +
+            "Si ninguna materia coincide razonablemente, responde EXACTAMENTE: NONE";
+
+        var userPrompt = $"El estudiante escribió: \"{userInput}\"\n\nMaterias disponibles:\n{subjectList}\n\n" +
+            "¿Cuál es la materia que mejor coincide? Responde SOLO con el nombre exacto de la lista.";
+
+        try
+        {
+            if (string.IsNullOrEmpty(_apiKey) || string.IsNullOrEmpty(_model))
+            {
+                _logger.LogError("OpenAI not configured for subject matching");
+                return (string?)null;
+            }
+
+            var requestBody = new CustomOpenAIRequest
+            {
+                Model = _model,
+                Messages = new List<CustomMessage>
+                {
+                    new() { Role = "system", Content = systemPrompt },
+                    new() { Role = "user", Content = userPrompt }
+                }
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+            var response = await _httpClient.PostAsync(_baseUrl, content);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError("OpenAI API error during subject matching: {StatusCode}", response.StatusCode);
+                return (string?)null;
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<CustomOpenAIResponse>();
+            var matchResult = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "";
+
+            // Remove quotes if present
+            matchResult = matchResult.Trim('"', '\'', ' ', '\n', '\r');
+
+            if (string.IsNullOrWhiteSpace(matchResult) || matchResult.Equals("NONE", StringComparison.OrdinalIgnoreCase))
+                return (string?)null;
+
+            // Verify the result is actually in our list
+            var matched = availableSubjects.FirstOrDefault(s =>
+                s.Equals(matchResult, StringComparison.OrdinalIgnoreCase));
+
+            return matched;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during subject semantic matching");
+            return (string?)null;
+        }
+    }
+
+    public async Task<ErrorOr<string>> GenerateCongratulationEmail(
+        string professorName,
+        decimal averageScore,
+        int totalEvaluations,
+        string subjectNames,
+        string programName,
+        Dictionary<string, decimal>? categoryScores = null)
+    {
+        var categoryInfo = "";
+        if (categoryScores != null && categoryScores.Count > 0)
+        {
+            categoryInfo = "\n\nPuntuaciones por categoría:\n" +
+                string.Join("\n", categoryScores.Select(kv => $"- {kv.Key}: {kv.Value:F1}/5"));
+        }
+
+        var systemPrompt = @"Eres un asistente de la Universitaria de Colombia que redacta correos de felicitación para profesores destacados.
+Genera un correo HTML profesional, cálido y motivador. El correo debe:
+- Felicitar al profesor por su excelente desempeño según las evaluaciones docentes
+- Mencionar sus puntuaciones y reconocer áreas fuertes
+- Incluir un mensaje inspirador sobre el impacto positivo en los estudiantes
+- Usar un tono institucional pero cercano
+- Estar en español
+- Usar colores institucionales: azul oscuro (#030568) y dorado (#facc15)
+- Incluir el logo mental de 'Universitaria de Colombia'
+- El HTML debe ser completo con estilos inline para compatibilidad con clientes de correo
+- NO incluir firma personal, solo firma institucional";
+
+        var userPrompt = $@"Genera un correo de felicitación para el siguiente profesor destacado:
+
+Nombre: {professorName}
+Programa: {programName}
+Materias: {subjectNames}
+Promedio general: {averageScore:F2}/5.0
+Total de evaluaciones: {totalEvaluations}{categoryInfo}
+
+El correo debe ser en formato HTML completo con estilos inline.";
+
+        try
+        {
+            if (string.IsNullOrEmpty(_apiKey) || string.IsNullOrEmpty(_model))
+            {
+                return Error.Failure("OpenAI.NotConfigured", "OpenAI no está configurado.");
+            }
+
+            var requestBody = new CustomOpenAIRequest
+            {
+                Model = _model,
+                Messages = new List<CustomMessage>
+                {
+                    new() { Role = "system", Content = systemPrompt },
+                    new() { Role = "user", Content = userPrompt }
+                }
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+            var response = await _httpClient.PostAsync(_baseUrl, content);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorBody = await response.Content.ReadAsStringAsync();
+                _logger.LogError("OpenAI API error generating congratulation: {StatusCode} - {Body}",
+                    response.StatusCode, errorBody);
+                return Error.Failure("OpenAI.ApiError", $"Error de API OpenAI: {response.StatusCode}");
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<CustomOpenAIResponse>();
+            var emailHtml = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "";
+
+            if (string.IsNullOrWhiteSpace(emailHtml))
+            {
+                return Error.Failure("OpenAI.EmptyResponse", "OpenAI devolvió una respuesta vacía.");
+            }
+
+            _logger.LogInformation(
+                "Congratulation email generated for professor {ProfessorName} ({AverageScore:F2}/5)",
+                professorName, averageScore);
+
+            return emailHtml;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating congratulation email for {ProfessorName}", professorName);
+            return Error.Failure("OpenAI.Error", $"Error generando felicitación: {ex.Message}");
+        }
+    }
+
+    public async Task<ErrorOr<string>> AnalyzeSentimentBatch(
+        string professorName,
+        string subjectName,
+        List<string> studentResponses,
+        decimal averageScore)
+    {
+        var responsesText = string.Join("\n", studentResponses.Select((r, i) => $"{i + 1}. {r}"));
+
+        var systemPrompt = @"Eres un analista de sentimiento especializado en evaluaciones docentes universitarias.
+Analiza las respuestas textuales de los estudiantes y genera un informe de sentimiento.
+
+Responde SOLO en formato JSON con esta estructura:
+{
+  ""overallSentiment"": ""POSITIVO|NEUTRAL|NEGATIVO|MIXTO"",
+  ""sentimentScore"": 0.0,
+  ""positiveCount"": 0,
+  ""neutralCount"": 0,
+  ""negativeCount"": 0,
+  ""keyThemes"": [
+    {""theme"": ""tema"", ""sentiment"": ""POSITIVO|NEGATIVO|NEUTRAL"", ""frequency"": 0, ""examples"": [""ejemplo""]}
+  ],
+  ""strengths"": [""fortaleza identificada""],
+  ""concerns"": [""preocupacion identificada""],
+  ""alerts"": [
+    {""level"": ""HIGH|MEDIUM|LOW"", ""message"": ""descripcion de la alerta""}
+  ],
+  ""summary"": ""Resumen ejecutivo del analisis de sentimiento en 2-3 oraciones""
+}
+
+Notas:
+- sentimentScore: -1.0 (muy negativo) a 1.0 (muy positivo)
+- alerts HIGH: problemas graves (acoso, discriminacion, incompetencia)
+- alerts MEDIUM: patrones preocupantes recurrentes
+- alerts LOW: areas de mejora menor
+- Responde en espanol
+- Responde SOLO con el JSON, sin markdown ni texto adicional.";
+
+        var userPrompt = $@"Analiza el sentimiento de las siguientes respuestas de estudiantes:
+
+Profesor: {professorName}
+Materia: {subjectName}
+Promedio numerico: {averageScore:F2}/5.0
+Total de respuestas: {studentResponses.Count}
+
+Respuestas de estudiantes:
+{responsesText}";
+
+        try
+        {
+            if (string.IsNullOrEmpty(_apiKey) || string.IsNullOrEmpty(_model))
+            {
+                return Error.Failure("OpenAI.NotConfigured", "OpenAI no está configurado.");
+            }
+
+            var requestBody = new CustomOpenAIRequest
+            {
+                Model = _model,
+                Messages = new List<CustomMessage>
+                {
+                    new() { Role = "system", Content = systemPrompt },
+                    new() { Role = "user", Content = userPrompt }
+                }
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+            var response = await _httpClient.PostAsync(_baseUrl, content);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorBody = await response.Content.ReadAsStringAsync();
+                _logger.LogError("OpenAI API error analyzing sentiment: {StatusCode} - {Body}",
+                    response.StatusCode, errorBody);
+                return Error.Failure("OpenAI.ApiError", $"Error de API OpenAI: {response.StatusCode}");
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<CustomOpenAIResponse>();
+            var analysis = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "";
+
+            if (string.IsNullOrWhiteSpace(analysis))
+            {
+                return Error.Failure("OpenAI.EmptyResponse", "OpenAI devolvió una respuesta vacía.");
+            }
+
+            _logger.LogInformation(
+                "Sentiment analysis completed for professor {ProfessorName}, {ResponseCount} responses",
+                professorName, studentResponses.Count);
+
+            return analysis;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error analyzing sentiment for {ProfessorName}", professorName);
+            return Error.Failure("OpenAI.Error", $"Error analizando sentimiento: {ex.Message}");
+        }
+    }
+
+    public async Task<ErrorOr<string>> SuggestOptimalSchedule(
+        string shiftName,
+        string cutInfo,
+        int totalStudents,
+        List<string> subjectNames,
+        List<string>? historicalPatterns = null)
+    {
+        var historyInfo = "";
+        if (historicalPatterns != null && historicalPatterns.Count > 0)
+        {
+            historyInfo = "\n\nPatrones históricos de evaluaciones anteriores:\n" +
+                string.Join("\n", historicalPatterns.Select(p => $"- {p}"));
+        }
+
+        var systemPrompt = @"Eres un asistente experto en planificación académica de la Universitaria de Colombia.
+Tu trabajo es sugerir las mejores fechas y horarios para programar evaluaciones docentes.
+
+Considera estos factores:
+- Las evaluaciones se envían por WhatsApp minutos antes de la clase
+- Es mejor evaluar cuando los estudiantes están más receptivos (no en fechas cercanas a parciales)
+- Distribuir evaluaciones para no sobrecargar a estudiantes en un solo día
+- Las materias del orden 1 deberían evaluarse antes que las del orden 2
+- Evitar lunes (ausentismo más alto) y viernes (fatiga de fin de semana)
+- Preferir martes a jueves como días óptimos
+- La evaluación debe ocurrir dentro del periodo del corte activo
+- Enviar la evaluación 5-10 minutos antes del inicio de clase
+
+Responde en formato JSON con la siguiente estructura:
+{
+  ""suggestions"": [
+    {
+      ""subjectName"": ""Nombre de la materia"",
+      ""subjectOrder"": 1,
+      ""suggestedDate"": ""YYYY-MM-DD"",
+      ""suggestedStartTime"": ""HH:MM"",
+      ""suggestedEndTime"": ""HH:MM"",
+      ""evaluationMinutesBefore"": 7,
+      ""reasoning"": ""Explicación breve de por qué esta fecha/hora es óptima""
+    }
+  ],
+  ""generalRecommendations"": ""Recomendaciones generales para el administrador""
+}
+
+Responde SOLO con el JSON, sin markdown ni texto adicional.";
+
+        var userPrompt = $@"Sugiere las mejores fechas y horarios para programar evaluaciones docentes con los siguientes datos:
+
+Jornada: {shiftName}
+Información del corte: {cutInfo}
+Total de estudiantes: {totalStudents}
+Materias a evaluar: {string.Join(", ", subjectNames)}{historyInfo}
+
+Genera sugerencias óptimas para cada materia, considerando buenas prácticas de evaluación docente.";
+
+        try
+        {
+            if (string.IsNullOrEmpty(_apiKey) || string.IsNullOrEmpty(_model))
+            {
+                return Error.Failure("OpenAI.NotConfigured", "OpenAI no está configurado.");
+            }
+
+            var requestBody = new CustomOpenAIRequest
+            {
+                Model = _model,
+                Messages = new List<CustomMessage>
+                {
+                    new() { Role = "system", Content = systemPrompt },
+                    new() { Role = "user", Content = userPrompt }
+                }
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+            var response = await _httpClient.PostAsync(_baseUrl, content);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorBody = await response.Content.ReadAsStringAsync();
+                _logger.LogError("OpenAI API error suggesting schedule: {StatusCode} - {Body}",
+                    response.StatusCode, errorBody);
+                return Error.Failure("OpenAI.ApiError", $"Error de API OpenAI: {response.StatusCode}");
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<CustomOpenAIResponse>();
+            var suggestion = result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim() ?? "";
+
+            if (string.IsNullOrWhiteSpace(suggestion))
+            {
+                return Error.Failure("OpenAI.EmptyResponse", "OpenAI devolvió una respuesta vacía.");
+            }
+
+            _logger.LogInformation(
+                "Schedule suggestion generated for shift {ShiftName}, cut {CutInfo}, {SubjectCount} subjects",
+                shiftName, cutInfo, subjectNames.Count);
+
+            return suggestion;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating schedule suggestion for shift {ShiftName}", shiftName);
+            return Error.Failure("OpenAI.Error", $"Error generando sugerencia: {ex.Message}");
+        }
     }
 }
 

@@ -153,8 +153,8 @@ public class GetAllSubjectSummariesQueryHandler : IRequestHandler<GetAllSubjectS
                 subjectSummary.Professor.Id.Value,
                 subjectSummary.Professor.Document,
                 subjectSummary.Professor.FullName,
-                null, 
-                null, 
+                subjectSummary.Professor.Email,
+                null,
                 subjectSummary.Professor.IsDeleted
             ) : null,
             subjectSummary.Module != null ? new ModuleResponse(

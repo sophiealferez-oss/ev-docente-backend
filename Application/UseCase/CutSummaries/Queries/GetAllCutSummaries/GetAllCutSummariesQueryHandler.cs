@@ -105,6 +105,8 @@ public class GetAllCutSummariesQueryHandler : IRequestHandler<GetAllCutSummaries
             cutSummary.ProgramId.Value,
             cutSummary.PeriodId.Value,
             cutSummary.SummaryValue,
+            cutSummary.AverageScore,
+            cutSummary.TotalEvaluations,
             cutSummary.TotalTokens,
             cutSummary.CreatedAt,
             cutSummary.Cut != null ? new CutResponse(
@@ -119,7 +121,7 @@ public class GetAllCutSummariesQueryHandler : IRequestHandler<GetAllCutSummaries
                 cutSummary.Professor.Id.Value,
                 cutSummary.Professor.Document,
                 cutSummary.Professor.FullName,
-                null, // Email property doesn't exist in Professor entity
+                cutSummary.Professor.Email,
                 null, // PhoneNumber property doesn't exist in Professor entity
                 cutSummary.Professor.IsDeleted
             ) : null,

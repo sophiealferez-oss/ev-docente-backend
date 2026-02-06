@@ -27,7 +27,8 @@ public class CreateProfessorCommandHandler : IRequestHandler<CreateProfessorComm
         var professor = new Professor(
             new ProfessorId(Guid.NewGuid()),
             request.FullName,
-            document
+            document,
+            request.Email
         );
 
         _professorRepository.Add(professor);

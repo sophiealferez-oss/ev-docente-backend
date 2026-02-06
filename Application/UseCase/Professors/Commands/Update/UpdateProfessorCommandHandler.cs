@@ -32,7 +32,8 @@ public class UpdateProfessorCommandHandler : IRequestHandler<UpdateProfessorComm
 
         professor.Update(
             request.FullName,
-            document);
+            document,
+            request.Email);
 
         _professorRepository.Update(professor);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
