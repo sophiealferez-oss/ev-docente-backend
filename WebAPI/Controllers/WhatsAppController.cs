@@ -777,8 +777,8 @@ public class WhatsAppController : BaseController
                 return "Ocurrió un error identificando la materia. Por favor, intenta de nuevo.";
             }
 
-            var subjectName = matched.Subject.Name;
-            var programName = matched.Module.Period.Program.Name;
+            var subjectName = matched.Subject.Name ?? "Sin nombre";
+            var programName = matched.Module.Period.Program.Name ?? "Sin programa";
 
             conversation.SetRegistrationSubjectMatch(matched.Id.Value, subjectName, programName);
             await unitOfWork.SaveChangesAsync();

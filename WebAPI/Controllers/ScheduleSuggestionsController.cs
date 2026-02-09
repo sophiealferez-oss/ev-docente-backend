@@ -67,7 +67,7 @@ public class ScheduleSuggestionsController : BaseController
 
         var subjectNames = moduleSubjects
             .Where(ms => ms.Subject != null)
-            .Select(ms => ms.Subject.Name)
+            .Select(ms => ms.Subject.Name!)
             .Distinct()
             .ToList();
 
