@@ -23,10 +23,10 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             .HasFilter("\"is_deleted\" = false")
             .HasDatabaseName("IX_Student_Document_Unique");
 
-        builder.Property(s => s.PhoneNumber).HasColumnName("phone_number");
+        builder.Property(s => s.PhoneNumber).HasColumnName("phone_number").IsRequired(false);
         builder.HasIndex(s => s.PhoneNumber)
             .IsUnique()
-            .HasFilter("\"is_deleted\" = false")
+            .HasFilter("\"is_deleted\" = false AND \"phone_number\" IS NOT NULL")
             .HasDatabaseName("IX_Student_PhoneNumber_Unique");
 
         builder.Property(s => s.FullName).HasColumnName("full_name");

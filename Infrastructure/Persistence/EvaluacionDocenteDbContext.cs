@@ -25,6 +25,7 @@ using Domain.Entities.SubjectSummaries;
 using Domain.Entities.ModuleSubjects;
 using Domain.Entities;
 using Domain.Entities.WhatsApp;
+using Domain.Entities.Telegram;
 
 namespace Infrastructure.Persistence;
 
@@ -58,6 +59,10 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
     // WhatsApp
     public DbSet<WhatsAppMessage> WhatsAppMessages { get; set; } = null!;
     public DbSet<WhatsAppConversation> WhatsAppConversations { get; set; } = null!;
+
+    // Telegram
+    public DbSet<TelegramMessage> TelegramMessages { get; set; } = null!;
+    public DbSet<TelegramConversation> TelegramConversations { get; set; } = null!;
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -173,5 +178,9 @@ public class EvaluacionDocenteDbContext : DbContext, IUnitOfWork
         // WhatsApp
         modelBuilder.Entity<WhatsAppMessage>().Property(m => m.Id).HasConversion(new StronglyTypedIdConverter<WhatsAppMessageId>());
         modelBuilder.Entity<WhatsAppConversation>().Property(c => c.Id).HasConversion(new StronglyTypedIdConverter<WhatsAppConversationId>());
+
+        // Telegram
+        modelBuilder.Entity<TelegramMessage>().Property(m => m.Id).HasConversion(new StronglyTypedIdConverter<TelegramMessageId>());
+        modelBuilder.Entity<TelegramConversation>().Property(c => c.Id).HasConversion(new StronglyTypedIdConverter<TelegramConversationId>());
     }
 }

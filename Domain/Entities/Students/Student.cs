@@ -7,7 +7,7 @@ namespace Domain.Entities.Students;
 public sealed class Student : AggregateRoot<StudentId>
 {
     public string Document { get; private set; }
-    public string PhoneNumber { get; private set; }
+    public string? PhoneNumber { get; private set; }
     public string? FullName { get; private set; }
     public bool IsDeleted { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -30,7 +30,7 @@ public sealed class Student : AggregateRoot<StudentId>
     /// <summary>
     /// Constructor privado usado por el factory method
     /// </summary>
-    private Student(StudentId id, string document, string phoneNumber, string? fullName = null)
+    private Student(StudentId id, string document, string? phoneNumber, string? fullName = null)
         : base(id)
     {
         Document = document;
@@ -43,22 +43,17 @@ public sealed class Student : AggregateRoot<StudentId>
     /// <summary>
     /// Factory method para crear un estudiante con validaciones
     /// </summary>
-    public static ErrorOr<Student> Create(StudentId id, string document, string phoneNumber, string? fullName = null)
+    public static ErrorOr<Student> Create(StudentId id, string document, string? phoneNumber = null, string? fullName = null)
     {
         if (string.IsNullOrWhiteSpace(document))
         {
             return Error.Validation("Student.DocumentRequired", "El documento es requerido.");
         }
 
-        if (string.IsNullOrWhiteSpace(phoneNumber))
-        {
-            return Error.Validation("Student.PhoneNumberRequired", "El número de teléfono es requerido.");
-        }
-
         return new Student(id, document, phoneNumber, fullName);
     }
 
-    public void Update(string document, string phoneNumber, string? fullName = null)
+    public void Update(string document, string? phoneNumber = null, string? fullName = null)
     {
         Document = document;
         PhoneNumber = phoneNumber;

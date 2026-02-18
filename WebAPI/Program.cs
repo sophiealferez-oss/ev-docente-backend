@@ -71,6 +71,15 @@ var whatsappAppSecret = Environment.GetEnvironmentVariable("WHATSAPP_APP_SECRET"
 if (!string.IsNullOrEmpty(whatsappAppSecret))
     builder.Configuration["WhatsApp:AppSecret"] = whatsappAppSecret;
 
+// Telegram Configuration
+var telegramBotToken = Environment.GetEnvironmentVariable("TELEGRAM_BOT_TOKEN");
+var telegramWebhookUrl = Environment.GetEnvironmentVariable("TELEGRAM_WEBHOOK_URL");
+
+if (!string.IsNullOrEmpty(telegramBotToken))
+    builder.Configuration["Telegram:BotToken"] = telegramBotToken;
+if (!string.IsNullOrEmpty(telegramWebhookUrl))
+    builder.Configuration["Telegram:WebhookUrl"] = telegramWebhookUrl;
+
 // CORS Configuration - comma-separated list
 var corsAllowedOrigins = Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS");
 

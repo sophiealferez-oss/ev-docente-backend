@@ -16,6 +16,7 @@ public class ApiKeyAuthMiddleware
     {
         "/health",
         "/api/whatsapp/webhook",
+        "/api/telegram/webhook",
     };
 
     public ApiKeyAuthMiddleware(

@@ -1,6 +1,7 @@
 using Application.Common.Services;
 using Infrastructure.Services;
 using Infrastructure.Services.WhatsApp;
+using Infrastructure.Services.Telegram;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using Polly;
@@ -8,6 +9,7 @@ using Polly.Extensions.Http;
 using Npgsql;
 using Domain.Entities.Professors;
 using Domain.Entities.WhatsApp;
+using Domain.Entities.Telegram;
 
 namespace Infrastructure;
 
@@ -48,6 +50,9 @@ public static class DependencyInjection
 
         // ✅ Configurar WhatsApp Business API
         services.AddWhatsApp(configuration);
+
+        // ✅ Configurar Telegram Bot API
+        services.AddTelegram(configuration);
 
         return services;
     }
@@ -297,6 +302,102 @@ public static class DependencyInjection
         services.AddScoped<IWhatsAppMessageRepository, WhatsAppMessageRepository>();
         services.AddScoped<IWhatsAppConversationRepository, WhatsAppConversationRepository>();
 
+        // Telegram repositories
+        services.AddScoped<ITelegramMessageRepository, TelegramMessageRepository>();
+        services.AddScoped<ITelegramConversationRepository, TelegramConversationRepository>();
+
         return services;
+    }
+
+    /// <summary>
+    /// Configura los servicios de Telegram Bot API
+    /// </summary>
+    private static IServiceCollection AddTelegram(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.Configure<TelegramOptions>(configuration.GetSection(TelegramOptions.SectionName));
+
+        services.AddHttpClient<ITelegramService, TelegramBotService>((serviceProvider, client) =>
+        {
+            var options = configuration.GetSection(TelegramOptions.SectionName).Get<TelegramOptions>();
+
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.BaseAddress = new Uri(options?.BaseUrl ?? "https://api.telegram.org");
+            client.DefaultRequestHeaders.Add("User-Agent", "EvaluacionDocente-Telegram/1.0");
+
+            var logger = serviceProvider.GetService<ILogger<TelegramBotService>>();
+            if (!string.IsNullOrEmpty(options?.BotToken))
+            {
+                logger?.LogInformation("Telegram Bot configurado con token (length: {Length})", options.BotToken.Length);
+            }
+            else
+            {
+                logger?.LogWarning("Telegram BotToken está vacío! Verifica TELEGRAM_BOT_TOKEN.");
+            }
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            MaxConnectionsPerServer = 10,
+        })
+        .AddPolicyHandler(GetTelegramRetryPolicy())
+        .AddPolicyHandler(GetTelegramCircuitBreakerPolicy());
+
+        services.AddScoped<ITelegramService, TelegramBotService>();
+        services.AddScoped<ITelegramMessageHandler, TelegramMessageHandler>();
+
+        return services;
+    }
+
+    private static IAsyncPolicy<HttpResponseMessage> GetTelegramRetryPolicy()
+    {
+        return Policy
+            .HandleResult<HttpResponseMessage>(r =>
+                r.StatusCode == HttpStatusCode.TooManyRequests ||
+                r.StatusCode == HttpStatusCode.ServiceUnavailable ||
+                r.StatusCode == HttpStatusCode.InternalServerError ||
+                r.StatusCode == HttpStatusCode.BadGateway ||
+                r.StatusCode == HttpStatusCode.GatewayTimeout)
+            .Or<TaskCanceledException>()
+            .Or<HttpRequestException>()
+            .WaitAndRetryAsync(
+                retryCount: 3,
+                sleepDurationProvider: retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)),
+                onRetry: (outcome, timespan, retryCount, context) =>
+                {
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.Telegram");
+                    logger.LogWarning("[Telegram] Retry {RetryCount} after {Delay}s - Status: {Status}",
+                        retryCount, timespan.TotalSeconds, outcome.Result?.StatusCode);
+                });
+    }
+
+    private static IAsyncPolicy<HttpResponseMessage> GetTelegramCircuitBreakerPolicy()
+    {
+        return Policy
+            .HandleResult<HttpResponseMessage>(r =>
+                r.StatusCode == HttpStatusCode.TooManyRequests ||
+                r.StatusCode == HttpStatusCode.ServiceUnavailable ||
+                r.StatusCode == HttpStatusCode.InternalServerError)
+            .Or<TaskCanceledException>()
+            .Or<HttpRequestException>()
+            .CircuitBreakerAsync(
+                handledEventsAllowedBeforeBreaking: 5,
+                durationOfBreak: TimeSpan.FromSeconds(60),
+                onBreak: (outcome, timespan) =>
+                {
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.Telegram");
+                    logger.LogWarning("[Telegram] Circuit breaker OPEN - {Reason}",
+                        outcome.Exception?.Message ?? outcome.Result?.StatusCode.ToString());
+                },
+                onReset: () =>
+                {
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.Telegram");
+                    logger.LogInformation("[Telegram] Circuit breaker RESET - back to normal");
+                },
+                onHalfOpen: () =>
+                {
+                    var logger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger("Polly.Telegram");
+                    logger.LogInformation("[Telegram] Circuit breaker HALF-OPEN - testing...");
+                });
     }
 }

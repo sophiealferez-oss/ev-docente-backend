@@ -1095,7 +1095,6 @@ namespace Infrastructure.Migrations
                         .HasColumnName("is_deleted");
 
                     b.Property<string>("PhoneNumber")
-                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("phone_number");
 
@@ -1113,7 +1112,7 @@ namespace Infrastructure.Migrations
                     b.HasIndex("PhoneNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_Student_PhoneNumber_Unique")
-                        .HasFilter("\"is_deleted\" = false");
+                        .HasFilter("\"is_deleted\" = false AND \"phone_number\" IS NOT NULL");
 
                     b.ToTable("students", (string)null);
                 });
@@ -1232,6 +1231,219 @@ namespace Infrastructure.Migrations
                     b.HasIndex("ModuleId");
 
                     b.ToTable("subjects", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Telegram.TelegramConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_telegram_conversation");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chat_id");
+
+                    b.Property<DateTime?>("ConversationStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conversation_started_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CurrentEvaluationSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_current_evaluation_session");
+
+                    b.Property<Guid?>("CurrentQuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_question_id");
+
+                    b.Property<string>("CurrentQuestionType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("current_question_type");
+
+                    b.Property<DateTime?>("EvaluationExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("evaluation_expires_at");
+
+                    b.Property<string>("FirstName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("first_name");
+
+                    b.Property<DateTime?>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<int>("QuestionIndex")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("question_index");
+
+                    b.Property<string>("RegistrationDocument")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("registration_document");
+
+                    b.Property<string>("RegistrationFullName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("registration_full_name");
+
+                    b.Property<Guid?>("RegistrationModuleSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registration_module_subject_id");
+
+                    b.Property<string>("RegistrationProgramName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("registration_program_name");
+
+                    b.Property<string>("RegistrationSubjectName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("registration_subject_name");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer")
+                        .HasColumnName("state");
+
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_student");
+
+                    b.Property<int>("TotalQuestions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("total_questions");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("username");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TelegramConversation_ChatId_Unique");
+
+                    b.HasIndex("CurrentEvaluationSessionId");
+
+                    b.HasIndex("LastMessageAt")
+                        .HasDatabaseName("IX_TelegramConversation_LastMessageAt");
+
+                    b.HasIndex("State")
+                        .HasDatabaseName("IX_TelegramConversation_State");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_TelegramConversation_StudentId");
+
+                    b.HasIndex("State", "LastMessageAt")
+                        .HasDatabaseName("IX_TelegramConversation_State_LastMessageAt");
+
+                    b.ToTable("telegram_conversations", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Telegram.TelegramMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_telegram_message");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chat_id");
+
+                    b.Property<string>("Content")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<int>("Direction")
+                        .HasColumnType("integer")
+                        .HasColumnName("direction");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error_message");
+
+                    b.Property<Guid?>("EvaluationSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_evaluation_session");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<int>("RetryCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("retry_count");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_student");
+
+                    b.Property<int?>("TelegramMessageIdValue")
+                        .HasColumnType("integer")
+                        .HasColumnName("telegram_message_id");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatId")
+                        .HasDatabaseName("IX_TelegramMessage_ChatId");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_TelegramMessage_CreatedAt");
+
+                    b.HasIndex("EvaluationSessionId");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_TelegramMessage_Status");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_TelegramMessage_StudentId");
+
+                    b.HasIndex("TelegramMessageIdValue")
+                        .HasDatabaseName("IX_TelegramMessage_TelegramMessageId");
+
+                    b.ToTable("telegram_messages", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.WhatsApp.WhatsAppConversation", b =>
@@ -1948,6 +2160,40 @@ namespace Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Module");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Telegram.TelegramConversation", b =>
+                {
+                    b.HasOne("Domain.Entities.EvaluationSessions.EvaluationSession", "CurrentEvaluationSession")
+                        .WithMany()
+                        .HasForeignKey("CurrentEvaluationSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Domain.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CurrentEvaluationSession");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Telegram.TelegramMessage", b =>
+                {
+                    b.HasOne("Domain.Entities.EvaluationSessions.EvaluationSession", "EvaluationSession")
+                        .WithMany()
+                        .HasForeignKey("EvaluationSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Domain.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("EvaluationSession");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("Domain.Entities.WhatsApp.WhatsAppConversation", b =>
